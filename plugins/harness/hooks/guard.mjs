@@ -2,7 +2,7 @@
 // Claude settings or the guard, or runs the yolo skill without the owner's word. Exit 2 blocks the call.
 // It guards against mistakes, not against a hostile model: a shell can always hide a path from a text check.
 import { execFileSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -287,4 +287,5 @@ const main = (stdin) => {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = main(readFileSync(0, 'utf8'))
+// realpath on both sides, so a call through a symlink still runs the guard and never skips it
+if (process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))) process.exitCode = main(readFileSync(0, 'utf8'))

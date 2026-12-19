@@ -110,3 +110,16 @@ test('blocks the call when the guard itself fails', () => {
   assert.equal(run.status, 2)
   assert.match(run.stderr, /guard failed/)
 })
+
+test('the wrapper blocks the call when it finds no node', () => {
+  const run = spawnSync('/bin/sh', [join(import.meta.dirname, 'run-guard.sh')], { input: '{}', encoding: 'utf8', env: { HOME: '/nonexistent', PATH: '/nonexistent' } })
+  assert.equal(run.status, 2)
+  assert.match(run.stderr, /needs node/)
+})
+
+test('the wrapper runs the guard with the node that it finds', () => {
+  const input = JSON.stringify({ tool_name: 'Read', tool_input: { file_path: `${process.env.HOME}/.ssh/id_rsa` }, cwd: '/tmp' })
+  const run = spawnSync('/bin/sh', [join(import.meta.dirname, 'run-guard.sh')], { input, encoding: 'utf8', env: { ...process.env, PATH: `${join(process.execPath, '..')}:/usr/bin:/bin` } })
+  assert.equal(run.status, 2)
+  assert.match(run.stderr, /secret file/)
+})
