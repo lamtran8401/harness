@@ -1,0 +1,11 @@
+{
+  "name": "local",
+  "owner": { "name": "Workspace owner" },
+  "plugins": [
+    {
+      "name": "harness",
+      "source": "./plugins/harness",
+      "description": "Guard hook, role agents and skills for repeated actions"
+    }
+  ]
+}
