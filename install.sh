@@ -1,41 +1,367 @@
 #!/bin/sh
-# Adds the plugin for the user, links the shared rules into ~/.claude/rules/harness, and links this folder at ~/.claude/harness. Safe to run again.
-set -eu
+# Installs, updates, checks and removes the harness for the user. Safe to run again.
+# Usage: ./install.sh [install | update | status | clean | reinstall] [--full] [--yes] [--dry-run]
+# With no command on a terminal, it shows a menu. State and log: ~/.claude/harness-state/
+set -u
+
 HARNESS="$(cd "$(dirname "$0")" && pwd)"
-RULES="$HOME/.claude/rules"
-TARGET="$RULES/harness"
-ALIAS="$HOME/.claude/harness"
+CLAUDE_DIR="$HOME/.claude"
+RULES="$CLAUDE_DIR/rules"
+RULES_LINK="$RULES/harness"
+ALIAS_LINK="$CLAUDE_DIR/harness"
+STATE_DIR="$CLAUDE_DIR/harness-state"
+STATE="$STATE_DIR/state"
+LOG="$STATE_DIR/install.log"
+MARKETPLACE=local
+PLUGIN=harness@local
+LEGACY_RULES="comments.md writing.md testing.md"
 
-if [ -e "$TARGET" ] && [ ! -L "$TARGET" ]; then
-  echo "$TARGET exists and is not a link. Move it away first." >&2
-  exit 1
-fi
+COMMAND=""
+FULL=0
+YES=0
+DRY=0
 
-if [ -e "$ALIAS" ] && [ ! -L "$ALIAS" ]; then
-  echo "$ALIAS exists and is not a link. Move it away first." >&2
-  exit 1
-fi
+# ---------- output ----------
 
-if claude plugin marketplace list 2>/dev/null | grep -q "$HARNESS"; then
-  echo "marketplace: already added"
-else
-  claude plugin marketplace add "$HARNESS"
-fi
-claude plugin install harness@local --scope user
+if [ -t 1 ]; then BOLD=$(printf '\033[1m'); GREEN=$(printf '\033[32m'); YELLOW=$(printf '\033[33m'); RED=$(printf '\033[31m'); OFF=$(printf '\033[0m')
+else BOLD=""; GREEN=""; YELLOW=""; RED=""; OFF=""; fi
 
-# the personal rules now live in the harness; keep the old files in a backup folder
-mkdir -p "$RULES"
-BACKUP="$HOME/.claude/rules-backup-$(date +%Y%m%d-%H%M%S)"
-for name in comments.md writing.md testing.md; do
-  if [ -f "$RULES/$name" ]; then
-    mkdir -p "$BACKUP"
-    mv "$RULES/$name" "$BACKUP/$name"
-    echo "moved $RULES/$name to $BACKUP/"
+say() { printf '%s\n' "$*"; }
+head_() { printf '\n%s%s%s\n' "$BOLD" "$*" "$OFF"; }
+ok() { printf '  %s✔%s %s\n' "$GREEN" "$OFF" "$*"; }
+warn() { printf '  %s!%s %s\n' "$YELLOW" "$OFF" "$*"; }
+bad() { printf '  %s✖%s %s\n' "$RED" "$OFF" "$*"; }
+
+log() {
+  [ "$DRY" = 1 ] && return 0
+  mkdir -p "$STATE_DIR"
+  printf '%s %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$*" >>"$LOG"
+}
+
+run() {
+  if [ "$DRY" = 1 ]; then printf '  [dry-run] %s\n' "$*"; else "$@"; fi
+}
+
+# Asks a yes or no question. --yes and --dry-run answer yes. With no terminal, the answer is no.
+ask() {
+  [ "$YES" = 1 ] || [ "$DRY" = 1 ] && return 0
+  if [ ! -t 0 ]; then warn "no terminal, skipped: $1 (use --yes)"; return 1; fi
+  printf '  ? %s [y/N] ' "$1"
+  read -r answer || return 1
+  case $answer in y | Y | yes | YES) return 0 ;; *) return 1 ;; esac
+}
+
+# ---------- state ----------
+
+state_values() { [ -f "$STATE" ] && sed -n "s/^$1=//p" "$STATE"; }
+
+state_set() { # replaces the key
+  [ "$DRY" = 1 ] && return 0
+  mkdir -p "$STATE_DIR"
+  [ -f "$STATE" ] && sed "/^$1=/d" "$STATE" >"$STATE.tmp" && mv "$STATE.tmp" "$STATE"
+  printf '%s=%s\n' "$1" "$2" >>"$STATE"
+}
+
+state_add() { # adds a value to a key that can repeat
+  [ "$DRY" = 1 ] && return 0
+  mkdir -p "$STATE_DIR"
+  printf '%s=%s\n' "$1" "$2" >>"$STATE"
+}
+
+# ---------- tools ----------
+
+. "$HARNESS/plugins/harness/hooks/find-node.sh"
+
+link_points_to() { [ -L "$1" ] && [ "$(readlink "$1")" = "$2" ]; }
+
+plugin_version() { sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$HARNESS/plugins/harness/.claude-plugin/plugin.json" | head -1; }
+
+has_marketplace() { claude plugin marketplace list 2>/dev/null | grep -q "❯ $1\$"; }
+
+marketplace_is_here() { claude plugin marketplace list 2>/dev/null | grep -A1 "❯ $1\$" | grep -q "$HARNESS"; }
+
+has_plugin() { claude plugin list 2>/dev/null | grep -q "❯ $1\$"; }
+
+install_jq() {
+  case "$(uname -s)-$(uname -m)" in
+    Linux-x86_64) asset=jq-linux-amd64 ;;
+    Linux-aarch64 | Linux-arm64) asset=jq-linux-arm64 ;;
+    Darwin-arm64) asset=jq-macos-arm64 ;;
+    Darwin-x86_64) asset=jq-macos-amd64 ;;
+    *) warn "no jq download for this system; install jq with your package manager"; return 1 ;;
+  esac
+  run mkdir -p "$HOME/.local/bin"
+  run curl -fsSL -o "$HOME/.local/bin/jq" "https://github.com/jqlang/jq/releases/latest/download/$asset" && run chmod +x "$HOME/.local/bin/jq"
+}
+
+# ---------- install ----------
+
+preflight() {
+  head_ "Check the tools"
+  command -v claude >/dev/null 2>&1 && ok "claude: $(command -v claude)" || { bad "claude is not in PATH; install Claude Code first"; return 1; }
+  if NODE=$(find_node); then ok "node: $NODE"; else bad "node not found (checked PATH, nvm, fnm, volta); the guard and the settings merge need it"; return 1; fi
+  command -v git >/dev/null 2>&1 && ok "git" || warn "git not found; update needs it"
+  command -v perl >/dev/null 2>&1 && ok "perl" || warn "perl not found; the status line needs it to measure its width"
+  if command -v jq >/dev/null 2>&1; then ok "jq"
+  else
+    warn "jq not found; the status line shows nothing without it"
+    ask "Download jq to ~/.local/bin?" && install_jq && log "installed jq"
   fi
+  return 0
+}
+
+install_plugin() {
+  head_ "Plugin"
+  if has_marketplace "$MARKETPLACE"; then
+    marketplace_is_here "$MARKETPLACE" || { bad "marketplace '$MARKETPLACE' exists and points to another folder; run: claude plugin marketplace remove $MARKETPLACE"; return 1; }
+    run claude plugin marketplace update "$MARKETPLACE" >/dev/null 2>&1
+    ok "marketplace '$MARKETPLACE' up to date"
+  else
+    run claude plugin marketplace add "$HARNESS" && ok "marketplace '$MARKETPLACE' added" && log "added marketplace $MARKETPLACE"
+  fi
+  if has_plugin "$PLUGIN"; then
+    run claude plugin update "$PLUGIN" >/dev/null 2>&1
+    ok "$PLUGIN already installed"
+  else
+    run claude plugin install "$PLUGIN" --scope user && ok "$PLUGIN installed" && log "installed $PLUGIN"
+  fi
+}
+
+backup_old_rules() {
+  backup="$CLAUDE_DIR/rules-backup-$(date +%Y%m%d-%H%M%S)"
+  for name in $LEGACY_RULES; do
+    [ -f "$RULES/$name" ] || continue
+    run mkdir -p "$backup"
+    run mv "$RULES/$name" "$backup/$name"
+    ok "moved $RULES/$name to $backup/"
+    state_add rules_backup "$backup"
+    log "moved $RULES/$name to $backup"
+  done
+}
+
+make_link() { # make_link <link> <target> <label>
+  link=$1; target=$2; label=$3
+  if link_points_to "$link" "$target"; then ok "$label: already linked"; return 0; fi
+  if [ -e "$link" ] && [ ! -L "$link" ]; then
+    warn "$link exists and is not a link"
+    if ask "Move it to $link.old-$(date +%Y%m%d-%H%M%S)?"; then run mv "$link" "$link.old-$(date +%Y%m%d-%H%M%S)"; else bad "$label: skipped"; return 1; fi
+  fi
+  run ln -sfn "$target" "$link" && ok "$label: $link -> $target" && log "linked $link -> $target"
+}
+
+install_links() {
+  head_ "Rules and path"
+  run mkdir -p "$RULES"
+  backup_old_rules
+  make_link "$RULES_LINK" "$HARNESS/rules" "rules"
+  # the rules, agents and skills name this fixed path, so the folder can sit anywhere
+  make_link "$ALIAS_LINK" "$HARNESS" "path"
+}
+
+install_settings() {
+  head_ "General settings"
+  say "  Adds the status line, the attribution and the env values to the user settings. Never removes or rewrites a value of yours."
+  if ask "Merge them into the settings file in ~/.claude (a backup is saved first)?"; then
+    if [ "$DRY" = 1 ]; then "$NODE" "$HARNESS/config/settings/merge-settings.mjs" --dry-run; else "$NODE" "$HARNESS/config/settings/merge-settings.mjs"; fi
+    log "merged settings"
+  else warn "settings not merged"; fi
+}
+
+record_state() {
+  state_set harness_dir "$HARNESS"
+  state_set version "$(plugin_version)"
+  state_set marketplace "$MARKETPLACE"
+  state_set plugin "$PLUGIN"
+  state_set installed_at "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+}
+
+do_install() {
+  preflight || return 1
+  install_plugin
+  install_links
+  install_settings
+  record_state
+  head_ "Done"
+  say "  The permission rules live in the settings file of each workspace. Run tools/scaffold.sh [folder] to create it."
+  say "  Start a new Claude Code session, or run /reload-plugins in an open one."
+  say "  Check the result with: ./install.sh status"
+}
+
+# ---------- update ----------
+
+do_update() {
+  head_ "Update"
+  if command -v git >/dev/null 2>&1 && [ -d "$HARNESS/.git" ]; then
+    if [ -n "$(git -C "$HARNESS" status --porcelain 2>/dev/null)" ]; then warn "the folder has local changes; skipped git pull"
+    elif ask "Run git pull --ff-only in $HARNESS?"; then run git -C "$HARNESS" pull --ff-only && log "git pull"
+    fi
+  else warn "not a git folder; skipped git pull"; fi
+  do_install
+}
+
+# ---------- status ----------
+
+CHECK_FAILS=0
+check() { # check <label> <command...>
+  label=$1; shift
+  if "$@" >/dev/null 2>&1; then ok "$label"; else bad "$label"; CHECK_FAILS=$((CHECK_FAILS + 1)); fi
+}
+
+guard_blocks_secret() {
+  printf '{"tool_name":"Read","tool_input":{"file_path":"%s/.ssh/id_rsa"},"cwd":"/tmp"}' "$HOME" | env -i HOME="$HOME" PATH=/usr/bin:/bin sh "$HARNESS/plugins/harness/hooks/run-guard.sh" >/dev/null 2>&1
+  [ $? -eq 2 ]
+}
+
+statusline_renders() {
+  out=$(printf '{"model":{"display_name":"Test"}}' | bash "$HARNESS/config/statusline/statusline.sh" 2>/dev/null)
+  [ -n "$out" ]
+}
+
+do_status() {
+  head_ "Status of the harness at $HARNESS"
+  CHECK_FAILS=0
+  check "claude in PATH" command -v claude
+  NODE=$(find_node) || NODE=""
+  check "node found (${NODE:-none})" test -n "$NODE"
+  check "jq in PATH (status line)" command -v jq
+  check "perl in PATH (status line)" command -v perl
+  check "marketplace '$MARKETPLACE' points to this folder" marketplace_is_here "$MARKETPLACE"
+  check "plugin $PLUGIN installed" has_plugin "$PLUGIN"
+  check "rules link $RULES_LINK" link_points_to "$RULES_LINK" "$HARNESS/rules"
+  check "path link $ALIAS_LINK" link_points_to "$ALIAS_LINK" "$HARNESS"
+  [ -n "$NODE" ] && check "general settings merged" "$NODE" "$HARNESS/config/settings/merge-settings.mjs" --status
+  check "guard blocks a read of ~/.ssh with a bare PATH" guard_blocks_secret
+  check "status line renders" statusline_renders
+  if [ -f "$STATE" ]; then ok "state: version $(state_values version | tail -1), installed $(state_values installed_at | tail -1)"; else warn "no state file yet"; fi
+  if [ "$CHECK_FAILS" -eq 0 ]; then printf '\n  All checks pass.\n'; else printf '\n  %s check(s) failed. Run ./install.sh install to repair.\n' "$CHECK_FAILS"; fi
+  [ "$CHECK_FAILS" -eq 0 ]
+}
+
+# ---------- clean ----------
+
+restore_old_rules() {
+  for backup in $(state_values rules_backup); do
+    [ -d "$backup" ] || continue
+    for name in $LEGACY_RULES; do
+      [ -f "$backup/$name" ] && [ ! -e "$RULES/$name" ] && run cp "$backup/$name" "$RULES/$name" && ok "restored $RULES/$name from $backup"
+    done
+  done
+}
+
+do_clean() {
+  if [ "$FULL" = 1 ]; then head_ "Clean (full)"; else head_ "Clean (light)"; fi
+  say "  Removes: the plugin, the marketplace, the rules link and the path link."
+  [ "$FULL" = 1 ] && say "  Also: reverts the general settings that the install added, restores the old rules, removes the state (the log stays)."
+  [ "$FULL" = 1 ] || say "  Keeps: your settings, the backups and the state. Run clean --full to remove those too."
+  say "  Never touches: the settings files of your workspaces."
+  ask "Continue?" || { warn "cancelled"; return 1; }
+  has_plugin "$PLUGIN" && run claude plugin uninstall "$PLUGIN" --scope user && ok "removed $PLUGIN" && log "removed $PLUGIN"
+  marketplace_is_here "$MARKETPLACE" && run claude plugin marketplace remove "$MARKETPLACE" && ok "removed marketplace '$MARKETPLACE'" && log "removed marketplace $MARKETPLACE"
+  for link in "$RULES_LINK:$HARNESS/rules" "$ALIAS_LINK:$HARNESS"; do
+    path=${link%%:*}; target=${link#*:}
+    if link_points_to "$path" "$target"; then run rm "$path" && ok "removed link $path" && log "removed link $path"
+    elif [ -e "$path" ] || [ -L "$path" ]; then warn "kept $path: it does not point to this folder"; fi
+  done
+  if [ "$FULL" = 1 ]; then
+    if [ -z "$NODE" ]; then warn "node not found; settings not reverted"
+    elif [ "$DRY" = 1 ]; then "$NODE" "$HARNESS/config/settings/merge-settings.mjs" --revert --dry-run
+    else "$NODE" "$HARNESS/config/settings/merge-settings.mjs" --revert && log "reverted settings"; fi
+    restore_old_rules
+    if [ "$DRY" != 1 ] && [ -d "$STATE_DIR" ]; then
+      rm -f "$STATE" "$STATE_DIR/settings-added.json"
+      ok "removed the state (the log stays at $LOG)"
+    fi
+  fi
+  head_ "Clean done"
+}
+
+# ---------- menu ----------
+
+clear_screen() { [ -t 1 ] && printf '\033[H\033[2J\033[3J'; }
+
+# one line that shows the state of each part, drawn at the top of the menu
+summary_line() {
+  plugin="no"; has_plugin "$PLUGIN" && plugin="yes"
+  links="no"; link_points_to "$RULES_LINK" "$HARNESS/rules" && link_points_to "$ALIAS_LINK" "$HARNESS" && links="yes"
+  settings="no"; [ -n "$NODE" ] && "$NODE" "$HARNESS/config/settings/merge-settings.mjs" --status >/dev/null 2>&1 && settings="yes"
+  printf '  plugin: %s   links: %s   settings: %s   version: %s\n' "$plugin" "$links" "$settings" "$(plugin_version)"
+}
+
+pause() {
+  printf '\n  Press Enter to return to the menu '
+  read -r _ || return 0
+}
+
+menu() {
+  while :; do
+    clear_screen
+    printf '%sHarness%s  %s\n' "$BOLD" "$OFF" "$HARNESS"
+    summary_line
+    say ""
+    say "  1) Install or repair"
+    say "  2) Update (git pull, then install)"
+    say "  3) Status"
+    say "  4) Clean: remove the plugin and the links, keep settings"
+    say "  5) Clean full: also revert settings and restore old rules"
+    say "  6) Reinstall: clean, then install"
+    say "  7) Dry run of install (change nothing)"
+    say "  q) Quit"
+    printf '\n  Choose: '
+    read -r choice || return 0
+    case $choice in
+      q | Q) return 0 ;;
+      1 | 2 | 3 | 4 | 5 | 6 | 7) clear_screen ;;
+      *) continue ;;
+    esac
+    case $choice in
+      1) do_install ;;
+      2) do_update ;;
+      3) do_status ;;
+      4) FULL=0 do_clean ;;
+      5) FULL=1 do_clean ;;
+      6) FULL=0 do_clean && do_install ;;
+      7) DRY=1 do_install ;;
+    esac
+    pause
+  done
+}
+
+usage() {
+  sed -n '2,4p' "$0" | sed 's/^# \{0,1\}//'
+  say ""
+  say "  install     Add the plugin, the links and the general settings (the default step of the menu)"
+  say "  update      git pull, then install"
+  say "  status      Check each part and test the guard and the status line"
+  say "  clean       Remove the plugin and the links. --full also reverts settings and restores old rules"
+  say "  reinstall   clean, then install"
+  say "  --yes       Answer yes to each question"
+  say "  --dry-run   Show each step and change nothing"
+}
+
+# ---------- main ----------
+
+for arg in "$@"; do
+  case $arg in
+    install | update | status | doctor | clean | reinstall) COMMAND=$arg ;;
+    --full) FULL=1 ;;
+    --yes | -y) YES=1 ;;
+    --dry-run | -n) DRY=1 ;;
+    -h | --help | help) usage; exit 0 ;;
+    *) bad "unknown argument: $arg"; usage; exit 2 ;;
+  esac
 done
-ln -sfn "$HARNESS/rules" "$TARGET"
-echo "rules: $TARGET -> $HARNESS/rules"
-# the rules, agents and skills name this fixed path, so the folder can sit anywhere
-ln -sfn "$HARNESS" "$ALIAS"
-echo "harness: $ALIAS -> $HARNESS"
-echo "Done. Start a new session, or run /reload-plugins in an open one."
+
+NODE=$(find_node) || NODE=""
+
+if [ -z "$COMMAND" ]; then
+  if [ -t 0 ]; then menu; exit 0; fi
+  usage; exit 2
+fi
+
+case $COMMAND in
+  install) do_install ;;
+  update) do_update ;;
+  status | doctor) do_status ;;
+  clean) do_clean ;;
+  reinstall) do_clean && do_install ;;
+esac
