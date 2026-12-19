@@ -3,7 +3,7 @@
 ## Safety
 
 - Never read, edit or search a secret: an env file but `.env.example`, `.npmrc`, `~/.ssh`, `~/.aws`, `~/.config/gh`, or an entry of `.claude/secret-paths.txt`. Search a subfolder that holds none.
-- Never edit `.claude/settings*.json`. Write a script in `.temp/` and give the owner the `!` command that runs it.
+- Never edit `.claude/settings*.json`. Give the owner the `!` command that makes the change.
 - Commit and push only when the owner asks. Never force a push, reset hard or clean a repo.
 - The guard hook blocks each of these. Never work around a block: ask the owner, who can run the command with `!`.
 - A path outside the workspace asks the owner first.
@@ -29,12 +29,14 @@
 
 ## Items
 
-An item is one unit of work, such as a ticket or a chore. Its folder moves from `todo/<id>/` to `works/<id>/` to `archived/<id>/`. The Markdown in the item folder is the record, and it carries the context across sessions.
+An item is one unit of work, such as a task or a chore. Its folder moves from `works/backlog/<id>/` to `works/in-progress/<id>/` to `works/done/<id>/`. The Markdown in the item folder is the record, and it carries the context across sessions.
 
-- The item id is a ticket key, or a short slug for a chore. Take it from the owner's message, else from the item of this session. When neither names one item, ask.
-- Write the records of an item in `works/<id>/`. In `todo/<id>/`, write only `ticket.md` and `intent.md`. For other records, ask the owner to move the folder first. Only the owner moves an item folder.
+- The item id is a short slug, such as `fix-statusline`. Take it from the owner's message, else from the item of this session. When neither names one item, ask.
+- Write the records of an item in `works/in-progress/<id>/`. In `works/backlog/<id>/`, write only `intent.md`.
+- Take an item from `works/backlog/` only when the owner names it or asks for the next one. Then move its folder to `works/in-progress/` yourself, with `git mv` when the repo tracks it, else with `mv`. Tell the owner.
+- Only the owner moves an item to `works/done/`.
 - Before you work on an item, read the Next session part of its `progress.md`.
-- Before you create the first file of an item, read `~/.claude/rules/harness/work/items.md`.
+- Before you create the first file of an item, read `~/.claude/rules/harness/work-items.md`.
 - A review page is an artifact made from the Markdown of an item. Make one only on request.
 
 ## Memory
@@ -47,7 +49,7 @@ An item is one unit of work, such as a ticket or a chore. Its folder moves from 
 These rules hold for every repo.
 
 - Follow the branch, commit and pull request conventions of the repo first, such as its commitlint config.
-- With no convention, name a branch `<type>/<id>-<slug>`, such as `fix/SHOP-47-export-header`. The type is feature, fix, chore, docs or spike.
+- With no convention, name a branch `<type>/<slug>`, such as `fix/export-header`. The type is feature, fix, chore, docs or spike.
 - With no convention, write a commit as `<type>(<scope>): <subject>`: lower case, imperative, 72 characters or fewer, no full stop.
 - A commit, a branch name and a pull request name no AI tool or agent.
 - A pull request body says what changed, why, and how to test it. It holds no secret and no link that a reviewer cannot open.
@@ -62,4 +64,4 @@ Take the right way: not the shortest one, and not the biggest one.
 - A custom design needs a reason: what the existing solutions cannot do here.
 - A special case, a flag or a copy that only makes the task pass shows a wrong design. Change the design, or ask.
 - Size the solution to the problem. Add the general part when the second real case comes.
-- When the right way costs more than the task allows, stop and give both ways with their cost. A shortcut that the owner approves gets an item in `todo/`.
+- When the right way costs more than the task allows, stop and give both ways with their cost. A shortcut that the owner approves gets an item in `works/backlog/`.

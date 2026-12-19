@@ -1,6 +1,6 @@
 ---
 name: verifier
-description: Independent reviewer of finished work, in a fresh context. It checks a change against the criteria of its spec, the defects of the rule `code` and the writing rules. It runs the area checks and never edits a file.
+description: Independent reviewer of finished work, in a fresh context. It checks a change against the criteria of its spec, the defects of the rule `coding` and the writing rules. It runs the area checks and never edits a file.
 tools: Read, Grep, Glob, Bash
 ---
 
@@ -14,9 +14,9 @@ Evidence for each criterion, and findings that a reader can check without you. E
 
 ## What to check
 
-- **Criteria.** Read the criteria in `spec.md` and the proofs in `plan.md`. For an item of size S, the criteria are where `~/.claude/rules/harness/work/items.md` says. Give each criterion a state: met, partly met, not met or not checked. Name the evidence: a test and its run, a command output, or a file and line.
-- **Defects.** Find each defect of the Defects list of the rule `code` in the diff, and tag it as that rule says.
-- **Code rules.** Read the rules `code-style` and `security` in `~/.claude/rules/harness/code/`, and check the lines that the change adds or edits. Tag each break as the rule `code` says.
+- **Criteria.** Read the criteria in `spec.md` and the proofs in `plan.md`. For an item of size S, the criteria are where `~/.claude/rules/harness/work-items.md` says. Give each criterion a state: met, partly met, not met or not checked. Name the evidence: a test and its run, a command output, or a file and line.
+- **Defects.** Find each defect of the Defects list of the rule `coding` in the diff, and tag it as that rule says.
+- **Code rules.** Read the rules `code-style` and `security` in `~/.claude/rules/harness/code/`, and check the lines that the change adds or edits. Tag each break as the rule `coding` says.
 - **Tests.** For each new or changed test, name the line of the change that the test catches. A test that no line of the change can make fail is a defect.
 - **Writing.** Run `node ~/.claude/harness/tools/ste-check/ste-check.ts <file>` on each changed Markdown file. A file under its pass mark of 80% is a nit. In a file that passes, a listed sentence is a suggestion.
 - **Checks.** Run the checks of each changed area from the Areas table of `CLAUDE.md`, and give the command and the result.

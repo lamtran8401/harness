@@ -29,14 +29,14 @@ Use these words exactly:
 
 The helper agent also reads `code-style.md`, `security.md` and the Defects list of `code.md` in `~/.claude/rules/harness/code/`. It checks each file of the scope against them.
 
-- Group the breaks by rule, the worst first, with the file, the line and the tag that the rule `code` gives.
+- Group the breaks by rule, the worst first, with the file, the line and the tag that the rule `coding` gives.
 - Give the count of each rule, so the owner sees the pattern and not only the cases.
 - A break that many files share is a chance for a lint rule or a shared helper. Name it once, not in each file.
 - The scan reads only. Each fix goes through the build of a later item.
 
 ## Report
 
-Write the report as `plan.md` of an architecture item of size M or L, as `~/.claude/rules/harness/work/items.md` says. Its `intent.md` holds the ask of the owner. The chances are the options of the plan. Put the standards scan first. For each chance, give its files, the problem and the change in plain words. Give its benefit in terms of locality, leverage and tests, and its strength: strong, worth exploring or speculative. End with the chance that you would take first, and why.
+Write the report as `plan.md` of an architecture item of size M or L, as `~/.claude/rules/harness/work-items.md` says. Its `intent.md` holds the ask of the owner. The chances are the options of the plan. Put the standards scan first. For each chance, give its files, the problem and the change in plain words. Give its benefit in terms of locality, leverage and tests, and its strength: strong, worth exploring or speculative. End with the chance that you would take first, and why.
 
 A chance that contradicts a decision record gets a note that names the record. List it only when the friction is real enough to reopen the record.
 

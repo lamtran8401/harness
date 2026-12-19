@@ -7,11 +7,11 @@ description: Charts an effort too big for one session as a map of open decisions
 
 An effort too big for one session starts in fog: the way from here to its **destination** is not visible yet. This skill charts the way as a map of decisions, then resolves the decisions one at a time. It plans; it does not build.
 
-Goal: a `works/<id>/map.md` with no open decision and no fog left. The item is size L. Then tell the owner that the effort is ready for a spec and a plan.
+Goal: a `works/in-progress/<id>/map.md` with no open decision and no fog left. The item is size L. Then tell the owner that the effort is ready for a spec and a plan.
 
 ## The map
 
-The map is `works/<id>/map.md`, in the shape of the `map.md` part of `~/.claude/rules/harness/work/items.md`. Each open decision is a part of the map with its type, its blockers, its question and later its answer. A resolved decision moves to "Decisions so far" as one line.
+The map is `works/in-progress/<id>/map.md`, in the shape of the `map.md` part of `~/.claude/rules/harness/work-items.md`. Each open decision is a part of the map with its type, its blockers, its question and later its answer. A resolved decision moves to "Decisions so far" as one line.
 
 - **Destination:** what the end of the map looks like, such as a spec, a decision or a migration. Settle it first, because it fixes the scope.
 - **Open decisions:** each with its type and the decisions that block it. The frontier is each open decision with no open blocker.
@@ -25,7 +25,7 @@ Refer to a decision by its name, never by its number alone.
 | Type | How it resolves |
 |---|---|
 | Research | The `harness:researcher` agent reads the primary sources and writes `docs/references/<topic>.md`. The decision part holds the answer in one line and the link. |
-| Prototype | A throwaway prototype in `.temp/<id>/` shows how a thing looks or behaves. The owner judges it. |
+| Prototype | A throwaway prototype shows how a thing looks or behaves. The owner judges it. |
 | Questions | Questions for the owner. The owner answers; you never answer for the owner. |
 | Task | Work that must happen before a decision can be made, such as access to a system. |
 
@@ -38,4 +38,4 @@ Resolve one decision for each session. Research decisions are the exception, bec
 
 ## Gotchas
 
-- The map and its decisions live only in the item folder. A decision that needs Jira or GitHub names the change for the owner to make.
+- The map and its decisions live only in the item folder. A decision that needs GitHub names the change for the owner to make.

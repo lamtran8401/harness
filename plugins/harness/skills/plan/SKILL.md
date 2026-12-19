@@ -5,13 +5,13 @@ description: Writes `plan.md` in the item folder, with how the code works today,
 
 # Plan
 
-Goal: a `works/<id>/plan.md` that a builder follows step by step, and that the owner approves before the build. Each slice has a proof: a test or a check that fails before the slice and passes after it.
+Goal: a `works/in-progress/<id>/plan.md` that a builder follows step by step, and that the owner approves before the build. Each slice has a proof: a test or a check that fails before the slice and passes after it.
 
 The plan builds on `spec.md`. When an item of size M or L has no spec, say so and ask the owner whether to write one first. An item of size S has no plan.
 
 ## Shape
 
-- Take the template from `~/.claude/rules/harness/work/items.md` by the `kind` in `intent.md`. A feature, a fix or a chore uses "plan.md". A research or an architecture item uses "plan.md for research and architecture".
+- Take the template from `~/.claude/rules/harness/work-items.md` by the `kind` in `intent.md`. A feature, a fix or a chore uses "plan.md". A research or an architecture item uses "plan.md for research and architecture".
 - The template is a base. Leave out a part that would stay empty. Add a part that the item needs, such as a rollout, a migration order or a feature flag, with a heading that names it.
 
 ## Content

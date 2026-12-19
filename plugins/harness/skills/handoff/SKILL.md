@@ -5,9 +5,9 @@ description: Writes the Next session part of `progress.md` in the item folder, s
 
 # Handoff
 
-Goal: a "Next session" part at the top of `works/<id>/progress.md`. A fresh session reads it first and acts on it, with no question that the chat already answered.
+Goal: a "Next session" part at the top of `works/in-progress/<id>/progress.md`. A fresh session reads it first and acts on it, with no question that the chat already answered.
 
-The shape is the `progress.md` part of `~/.claude/rules/harness/work/items.md`.
+The shape is the `progress.md` part of `~/.claude/rules/harness/work-items.md`.
 
 ## Content
 
@@ -19,4 +19,4 @@ The shape is the `progress.md` part of `~/.claude/rules/harness/work/items.md`.
 ## Gotchas
 
 - Name each uncommitted change that is not part of the item, such as an edit of another person or another session. The next session must not commit it.
-- Name each local tool that the work needs and where it lives, such as a test config in `.temp/<id>/`.
+- Name each local tool that the work needs and where it lives, such as a test config.

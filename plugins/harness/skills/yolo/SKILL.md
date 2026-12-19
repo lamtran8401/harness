@@ -7,11 +7,11 @@ description: Only for an owner message that contains the word "yolo". Carries th
 
 A `yolo` run starts with an owner message that contains the word "yolo". Without that word, this skill does not apply: work as usual. The run lasts until its work is done or the owner ends it. An answer of the owner to one of its stops continues the run.
 
-Goal: the named work is done and checked, and the owner accepts the result. The result is the change, evidence that could have failed, and `works/<id>/progress.md` with its Review part from the `harness:verifier` agent.
+Goal: the named work is done and checked, and the owner accepts the result. The result is the change, evidence that could have failed, and `works/in-progress/<id>/progress.md` with its Review part from the `harness:verifier` agent.
 
 ## Scope
 
-The scope is the words of the owner and the files of the item, as `~/.claude/rules/harness/work/items.md` lists them for its size. When the work needs a part that the item lacks, write that part in the shape of `~/.claude/rules/harness/work/items.md`. Work with no item gets a new `works/<slug>/` with an `intent.md`, as `CLAUDE.md` says. Write only the files of its size. When the work needs another file, change the size, record a guess, then write the file.
+The scope is the words of the owner and the files of the item, as `~/.claude/rules/harness/work-items.md` lists them for its size. When the work needs a part that the item lacks, write that part in the shape of `~/.claude/rules/harness/work-items.md`. Work with no item gets a new `works/in-progress/<slug>/` with an `intent.md`, as `CLAUDE.md` says. An item in `works/backlog/<id>/` moves to `works/in-progress/<id>/` first, as the rule `workflow` says. Write only the files of its size. When the work needs another file, change the size, record a guess, then write the file.
 
 ## Record
 
@@ -30,8 +30,7 @@ A `yolo` run stops only for:
 - a question that blocks the work
 - a step that is hard to undo, or a high-impact guess
 - scope that grows past what the owner asked
-- an item that is still in `todo/<id>/`, because only the owner moves it
-- a gate of the rule `core`, such as a commit, a push, or a path outside the workspace
+- a gate of the rule `workflow`, such as a commit, a push, or a path outside the workspace
 - the start of an app, a server, a container or a deploy
 
 At each other point, take the recommended answer, record it, and go on.

@@ -5,9 +5,9 @@ description: Builds the slices of `plan.md` test first, runs the area checks, an
 
 # Build
 
-Goal: each slice of the plan is done, and `works/<id>/progress.md` records it. A slice is done when its proof test failed for the right reason and now passes, and the checks of each changed area pass. Check the lines that it adds or edits against the rule `code-style` before you report it. A nit from the verifier reopens the slice.
+Goal: each slice of the plan is done, and `works/in-progress/<id>/progress.md` records it. A slice is done when its proof test failed for the right reason and now passes, and the checks of each changed area pass. Check the lines that it adds or edits against the rule `code-style` before you report it. A nit from the verifier reopens the slice.
 
-An item of size S has no plan. Its one slice is the change that `intent.md` names, and its proof tests the criteria that `~/.claude/rules/harness/work/items.md` names for size S. When `intent.md` has no "Done when" line, write it first.
+An item of size S has no plan. Its one slice is the change that `intent.md` names, and its proof tests the criteria that `~/.claude/rules/harness/work-items.md` names for size S. When `intent.md` has no "Done when" line, write it first.
 
 ## The loop
 
@@ -17,7 +17,7 @@ An item of size S has no plan. Its one slice is the change that `intent.md` name
 
 ## progress.md
 
-The shape is the `progress.md` part of `~/.claude/rules/harness/work/items.md`. Each slice gets its date and branch, and what changed for a user or a caller. It also gets each change from the plan with its reason, and a table of checks and results.
+The shape is the `progress.md` part of `~/.claude/rules/harness/work-items.md`. Each slice gets its date and branch, and what changed for a user or a caller. It also gets each change from the plan with its reason, and a table of checks and results.
 
 Keep the "Next session" part true after each slice: the state of each repo and branch, and the next step.
 

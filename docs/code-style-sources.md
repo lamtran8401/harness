@@ -41,11 +41,11 @@ Source keys used below:
 | # | Rule | Source | Why | Lint | Conflict |
 |---|---|---|---|---|---|
 | N1 | Make a name clear to a new reader. Do not use an abbreviation that people outside the project do not know. | GTS `#descriptive-names` | A stranger reads the code. `wgcConnections` means something only to one group. | - | - |
-| N2 | Do not delete letters to shorten a word: `customerId`, not `cstmrId`. | GTS `#descriptive-names`; MS-G "Using Abbreviations" (`GetWindow`, not `GetWin`) | A shortened word is slower to read and to search. | - | - |
+| N2 | Do not delete letters to shorten a word: `userId`, not `usrId`. | GTS `#descriptive-names`; MS-G "Using Abbreviations" (`GetWindow`, not `GetWin`) | A shortened word is slower to read and to search. | - | - |
 | N3 | Prefer readability to brevity. | MS-G "Word Choice" (`CanScrollHorizontally`, not `ScrollableX`) | A short name that hides its meaning costs each reader time. | - | - |
 | N4 | Use a single letter only in a scope of 10 lines or fewer. | GTS `#descriptive-names` (exception) | `(a, b) => a - b` is clear in one line. | `eslint:id-length` | AB 23.1 `#naming--descriptive` bans all single letters. Fit: Google. |
 | N5 | Do not put type information in a name: no Hungarian prefix, no `I` prefix, no `_` for private, no `opt_`. | GTS `#naming-style`; MS-G "Word Choice" (no Hungarian) | TypeScript already shows the type. | `ts-eslint:naming-convention` | See N13 for the `I` prefix. |
-| N6 | Treat an acronym as a word: `loadHttpUrl`, `customerId`, not `loadHTTPURL` or `customerID`. | GTS `#camel-case`, `#descriptive-names` | One casing rule for all words. | - | AB 23.9 `#naming--Acronyms-and-Initialisms` wants all upper or all lower (`HTTPRequests`). Fit: Google, because TypeScript code reads `userId` (synthesis). |
+| N6 | Treat an acronym as a word: `loadHttpUrl`, `userId`, not `loadHTTPURL` or `userID`. | GTS `#camel-case`, `#descriptive-names` | One casing rule for all words. | - | AB 23.9 `#naming--Acronyms-and-Initialisms` wants all upper or all lower (`HTTPRequests`). Fit: Google, because TypeScript code reads `userId` (synthesis). |
 | N7 | Use UpperCamelCase for classes, interfaces, types, enums, decorators, type parameters and TSX components. Use lowerCamelCase for variables, parameters, functions, methods and properties. | GTS `#rules-by-identifier-type`; AB 23.2 `#naming--camelCase`, 23.3 `#naming--PascalCase` | One casing per kind of thing tells the reader what the thing is. | `eslint:camelcase`, `eslint:new-cap`, `ts-eslint:naming-convention` | - |
 | N8 | Do not use a leading or trailing `_` to mean "private". A leading `_` can mark a required parameter that the code does not use. | GTS `#underscore-_-prefixsuffix`; AB 23.4 `#naming--leading-underscore` | `_` does not make a property private. | `eslint:no-underscore-dangle` | Airbnb bans all `_`. Fit: Google, for unused callback parameters only. |
 | N9 | Use the words of the users and the domain experts. Do not use a word that only the storage layer or only one team knows. | MF `UbiquitousLanguage` | "Domain experts should object to terms … that are awkward or inadequate." | - | Owner examples: "stored" is a storage word; a project-only code is "too business" (synthesis). |
@@ -212,10 +212,10 @@ Each verb has one meaning. Use one verb for one meaning across a repo (synthesis
 All examples are generic. Each line names the rule it shows.
 
 1. `defaultCurrencyOf(country)` -> `findDefaultCurrency(country)`. A function starts with a verb (K1).
-2. `getStoredData()` -> `getExistingData()`. "Stored" is a storage word; "existing" is the user's word for data already saved (N9).
+2. `getDraftRecord()` -> `getDraft()`. "Record" is a storage word; "draft" is the user's word (N9).
 3. `circum(radius)` -> `circumference(radius)`. Do not cut a word (N2). Source: RF `changeFunctionDeclaration`.
 4. `let a = height * width` -> `let area = height * width`. Name what the value holds (K2). Source: RF `renameVariable`.
-5. `cstmrId`, `customerID` -> `customerId`. Keep the letters, and treat `Id` as a word (N2, N6). Source: GTS `#descriptive-names`.
+5. `usrId`, `userID` -> `userId`. Keep the letters, and treat `Id` as a word (N2, N6). Source: GTS `#descriptive-names`.
 6. `wgcConnections` -> `gatewayConnections`. A code that only one group knows becomes a word that all know (N1).
 7. `userList: User[]` -> `users`. A plural, not a type word (K3).
 8. `users: Map<string, User>` -> `userMap` (owner) or `usersById` (neutral). Owner decides (K4).

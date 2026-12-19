@@ -6,24 +6,24 @@ paths:
 ---
 # Security
 
-These rules come from the OWASP Top 10 (2025), the OWASP API Security Top 10 (2023) and the CWE Top 25 (2025). Each rule holds for the code that a change adds or edits. The rule `code` gives the tag of a break. The ids and the sources are in `~/.claude/harness/docs/secure-coding-sources.md`.
+These rules come from the OWASP Top 10 (2025), the OWASP API Security Top 10 (2023) and the CWE Top 25 (2025). Each rule holds for the code that a change adds or edits. The rule `coding` gives the tag of a break. The ids and the sources are in `~/.claude/harness/docs/secure-coding-sources.md`.
 
 ## Queries and input
 
 - Never put a value into SQL with string concatenation or a template literal. Pass it as a parameter: `where: { id }`, `:id` or `$1`.
 - Map a sort column or a sort direction from the client to a fixed list in code.
-- Never pass a request object into a TypeORM `where`. Check that each filter value is a scalar of the expected type.
-- Give each field of a request DTO a validator. A DTO is a class, never an interface.
-- Treat a Kafka message, a gRPC request and the response of another service as untrusted. Validate each one with a DTO or a schema.
+- Never pass a request object into the filter of a query. Check that each filter value is a scalar of the expected type.
+- Give each field of a request a validator or a schema.
+- Treat a queue message, an RPC request and the response of another service as untrusted. Validate each one with a schema.
 - Cap each page size and list size with a limit that has a source. When a field has no source for a limit, record a finding. Never invent a limit.
 - Never pass input to `eval`, `new Function`, `child_process` or `new RegExp`.
 
 ## Access
 
-- A record can belong to a customer, an office or another owner. For each id of such a record from the client, check in the service that the caller can use it. A role guard alone is not enough.
-- In GraphQL, authorize each new resolver and field resolver that returns data of an owner.
+- A record can belong to a user, an organization or another owner. For each id of such a record from the client, check in the service that the caller can use it. A role guard alone is not enough.
+- Authorize each new endpoint, resolver and field resolver that returns data of an owner.
 - Never write a request body into an entity with spread or `Object.assign`. Copy the fields that the user can edit, one by one.
-- The server sets generated ids, the owner, the status and the audit columns. A client value never sets them. A business key that the client sends, such as a booking number, is input.
+- The server sets generated ids, the owner, the status and the audit columns. A client value never sets them. A business key that the client sends, such as a document number, is input.
 - Return only the fields that the caller can see. Never return a raw entity. Map the response of another service to those fields.
 - Treat a user id or a role in a message or a header as a claim. Accept it only from an authenticated caller, in a verified token.
 

@@ -25,7 +25,7 @@ Files, code comments, commit messages and the text of a PR follow Simplified Tec
 
 ### Documents
 
-`~/.claude/rules/harness/work/items.md` shows the shape of a short document.
+`~/.claude/rules/harness/work-items.md` shows the shape of a short document.
 
 - Use a table for items that share fields, and a list for steps or parallel points.
 - Write the decisions and the facts that a reader acts on.

@@ -1,12 +1,10 @@
 ---
 paths:
   - "works/**"
-  - "todo/**"
-  - "archived/**"
 ---
 # Item files
 
-An item folder holds at most six Markdown files, and the size of the item decides which. This file is the base template of each one.
+An item folder holds at most five Markdown files, and the size of the item decides which. This file is the base template of each one.
 
 ## Size and kind
 
@@ -14,8 +12,8 @@ The first skill that touches an item writes `kind` and `size` in the front matte
 
 | Size | When | Files |
 |---|---|---|
-| S | One area, one obvious change, a test can prove it, and no open question | `ticket.md`, `intent.md`, `progress.md` |
-| M | One or two areas, a few criteria, and nothing hard to undo | `ticket.md`, `intent.md`, `spec.md`, `plan.md`, `progress.md` |
+| S | One area, one obvious change, a test can prove it, and no open question | `intent.md`, `progress.md` |
+| M | One or two areas, a few criteria, and nothing hard to undo | `intent.md`, `spec.md`, `plan.md`, `progress.md` |
 | L | Several areas, a contract change, or a decision that is hard to undo | The files of M, and `map.md` when decisions are open |
 
 | Kind | `spec.md` holds | `plan.md` holds | Templates |
@@ -23,7 +21,7 @@ The first skill that touches an item writes `kind` and `size` in the front matte
 | feature, fix, chore | The criteria | The slices, each with its proof | "spec.md" and "plan.md" |
 | research, architecture | The question, and what is enough to decide | The findings or the options, each with its source | "spec.md for research and architecture" and "plan.md for research and architecture" |
 
-- An item of size S has no spec and no plan. Its criteria are the acceptance criteria of `ticket.md` and the "Done when" lines of `intent.md`. When it needs a spec or a plan, change its size to M.
+- An item of size S has no spec and no plan. Its criteria are the "Done when" lines of `intent.md`. When it needs a spec or a plan, change its size to M.
 - A research or architecture item is size M or L.
 - Questions, guesses and findings of an item have one home: the "Questions and guesses" part of `progress.md`. A detail of the spec names the topic of its question or guess.
 
@@ -32,64 +30,25 @@ The first skill that touches an item writes `kind` and `size` in the front matte
 The skills `spec` and `plan` hold the method of `spec.md` and `plan.md`.
 
 - Start each point with what happens in the real world, such as a user who saves a row. Then say why the business needs it. Only then name the field or the table.
-- A ticket can name a solution in place of a problem. Find the problem behind it, and say when the named solution does not solve it.
-- A fact of a legacy system or of another ticket needs its source, such as a page or a ticket key. When a real-world reason is your reading, say so.
+- An ask can name a solution in place of a problem. Find the problem behind it, and say when the named solution does not solve it.
+- A fact of a legacy system or of another item needs its source, such as a page or an item id. When a real-world reason is your reading, say so.
 - The intent states no design. When it shows that the size is wrong, change the size and tell the owner.
 
 ## Rules
 
 - A template is a base. Leave out a part that would stay empty, and add a part that the item needs.
 - An item folder holds no other Markdown file. A note, a review, a handoff or a decision is a part of one of these files.
-- Pictures and files from the ticket go in `attachments/`. Scripts and scratch work go in `.temp/<id>/`.
+- Pictures and files that the owner gives go in `attachments/`. `intent.md` names each file and says what it is, such as the main document of the item.
 - Each file states the current state. When a part changes, replace it.
 - A folder made before these rules can hold other files, such as `handoff.md` or `review.md`. Keep them, write the next handoff or review in the old file, and tell the owner.
 
-## ticket.md
-
-A copy of the Jira ticket, and nothing of ours. A re-pull replaces it whole. Work with no Jira ticket has no `ticket.md`.
-
-```markdown
-# <KEY> <title>
-
-- Type: <type>. Status: <status>. Priority: <priority>. Points: <points>.
-- Parent: <key> <title>. Sprint: <sprint>. Fix version: <version>.
-- Sub-tasks: <key> <title>, <key> <title>.
-- URL: <the address of the ticket>. Pulled: <yyyy-mm-dd>.
-
-## Description
-
-<the description as the ticket states it>
-
-## Acceptance criteria
-
-| Criterion | Given | When | Then |
-|---|---|---|---|
-
-## Sub-task descriptions
-
-- <key> <title>: <the description, or "none">
-
-## Other fields
-
-<each other field of the ticket: its text, "Empty template" or "none">
-
-## Comments and links
-
-- <author>, <yyyy-mm-dd>: <comment>
-- <link type>: <key> <title>
-
-## Attachments
-
-- `attachments/<file>`: <what it shows>
-```
-
 ## intent.md
 
-Our reading of the input, with the kind and the size of the item. For work with no Jira ticket, it also holds the words of the owner as the input.
+Our reading of the input, with the kind and the size of the item. It also holds the words of the owner as the input.
 
 ```markdown
 ---
-id: <KEY or slug>
+id: <slug>
 kind: <feature, fix, chore, research or architecture>
 size: <S, M or L>
 ---
@@ -97,7 +56,8 @@ size: <S, M or L>
 
 > In short: <the problem and the change, in 2 or 3 sentences of everyday words>.
 
-- **The ask:** <only for work with no Jira ticket: the words of the owner>
+- **The ask:** <the words of the owner>
+- **Files:** <each file of `attachments/` and what it is, or "none">
 - **The problem:** <what happens in the real world today, and what goes wrong>
 - **Who has it:** <each role, and what the person sees or must do>
 - **Done when:** <results that a user, a caller or QA can see>

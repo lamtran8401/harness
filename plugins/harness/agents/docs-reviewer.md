@@ -21,4 +21,4 @@ The task names the changed files. Read them, and read each file that they point 
 
 ## Report
 
-Rank the findings, the worst first. Give each one its file and line, the problem and a fix. Tag each finding as the rule `code` says. End with a part "Not checked". Keep the report under 60 lines.
+Rank the findings, the worst first. Give each one its file and line, the problem and a fix. Tag each finding as the rule `coding` says. End with a part "Not checked". Keep the report under 60 lines.
