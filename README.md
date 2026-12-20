@@ -74,7 +74,7 @@ The status line needs `jq` and `perl`. The icons need a Nerd Font; set `STATUSLI
 
 ## What a workspace provides
 
-The skills and the rules expect this shape. Run `tools/scaffold.sh [folder]` to create it. The script adds only what is missing and never overwrites a file. It writes no `CLAUDE.md`: write that file yourself, or run `/init`. Add `--dry-run` to preview.
+The skills and the rules expect this shape. Run `./install.sh scaffold [folder]`, or item 8 of the menu, to create it; it shows a dry run first and asks. `tools/scaffold.sh [folder]` does the same with no question. The script adds only what is missing and never overwrites a file. It writes no `CLAUDE.md`: write that file yourself, or run `/init`. Add `--dry-run` to preview.
 
 | Path | Holds |
 |---|---|

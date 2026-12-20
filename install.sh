@@ -21,6 +21,7 @@ COMMAND=""
 FULL=0
 YES=0
 DRY=0
+SCAFFOLD_DIR=""
 
 # ---------- output ----------
 
@@ -285,6 +286,25 @@ do_clean() {
   head_ "Clean done"
 }
 
+# ---------- scaffold ----------
+
+# Creates the folders and files of a workspace with tools/scaffold.sh, after a dry run that the owner confirms.
+do_scaffold() {
+  head_ "Scaffold a workspace"
+  folder=$SCAFFOLD_DIR
+  if [ -z "$folder" ] && [ -t 0 ] && [ "$YES" != 1 ]; then
+    printf '  Workspace folder [%s]: ' "$PWD"
+    read -r folder || return 1
+  fi
+  folder=${folder:-$PWD}
+  case $folder in "~"*) folder="$HOME${folder#\~}" ;; esac
+  [ -d "$folder" ] || { bad "folder not found: $folder"; return 1; }
+  sh "$HARNESS/tools/scaffold.sh" "$folder" --dry-run
+  [ "$DRY" = 1 ] && return 0
+  ask "Create these files in $folder? Existing files stay as they are" || { warn "cancelled"; return 1; }
+  sh "$HARNESS/tools/scaffold.sh" "$folder" && log "scaffolded $folder"
+}
+
 # ---------- menu ----------
 
 clear_screen() { [ -t 1 ] && printf '\033[H\033[2J\033[3J'; }
@@ -315,12 +335,13 @@ menu() {
     say "  5) Clean full: also revert settings and restore old rules"
     say "  6) Reinstall: clean, then install"
     say "  7) Dry run of install (change nothing)"
+    say "  8) Scaffold a workspace: the works/ and docs/ folders, guard.yml and the settings file"
     say "  q) Quit"
     printf '\n  Choose: '
     read -r choice || return 0
     case $choice in
       q | Q) return 0 ;;
-      1 | 2 | 3 | 4 | 5 | 6 | 7) clear_screen ;;
+      1 | 2 | 3 | 4 | 5 | 6 | 7 | 8) clear_screen ;;
       *) continue ;;
     esac
     case $choice in
@@ -331,6 +352,7 @@ menu() {
       5) FULL=1 do_clean ;;
       6) FULL=0 do_clean && do_install ;;
       7) DRY=1 do_install ;;
+      8) do_scaffold ;;
     esac
     pause
   done
@@ -344,6 +366,7 @@ usage() {
   say "  status      Check each part and test the guard and the status line"
   say "  clean       Remove the plugin and the links. --full also reverts settings and restores old rules"
   say "  reinstall   clean, then install"
+  say "  scaffold    Create the folders and files of a workspace: scaffold [folder], default the current folder"
   say "  --yes       Answer yes to each question"
   say "  --dry-run   Show each step and change nothing"
 }
@@ -352,12 +375,13 @@ usage() {
 
 for arg in "$@"; do
   case $arg in
-    install | update | status | doctor | clean | reinstall) COMMAND=$arg ;;
+    install | update | status | doctor | clean | reinstall | scaffold) COMMAND=$arg ;;
     --full) FULL=1 ;;
     --yes | -y) YES=1 ;;
     --dry-run | -n) DRY=1 ;;
     -h | --help | help) usage; exit 0 ;;
-    *) bad "unknown argument: $arg"; usage; exit 2 ;;
+    -*) bad "unknown argument: $arg"; usage; exit 2 ;;
+    *) if [ "$COMMAND" = scaffold ] && [ -z "$SCAFFOLD_DIR" ]; then SCAFFOLD_DIR=$arg; else bad "unknown argument: $arg"; usage; exit 2; fi ;;
   esac
 done
 
@@ -374,4 +398,5 @@ case $COMMAND in
   status | doctor) do_status ;;
   clean) do_clean ;;
   reinstall) do_clean && do_install ;;
+  scaffold) do_scaffold ;;
 esac
