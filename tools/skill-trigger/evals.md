@@ -77,3 +77,27 @@ The neighbours come from the skill listing of the workspace on 2026-12-09:
 | "where is the design weak in the cart module" | "design the interface of the checkout module" | `codebase-design` |
 | "review the architecture of the storefront" | "find bugs in this diff" | `/code-review` |
 | "scan the sync service against our code standards" | "clean up this diff" | `/simplify` |
+
+## tidy
+
+| Must load `tidy` | Near miss | Must load |
+|---|---|---|
+| "tidy what you touched before you commit" | "clean up this diff" | `/simplify` |
+| "look for copies of the code you just added" | "find bugs in this diff" | `/code-review` |
+| "check that the change left no copied fields" | "scan the whole repo for weak design" | `improve-codebase-architecture` |
+
+## change-report
+
+| Must load `change-report` | Near miss | Must load |
+|---|---|---|
+| "how do I review this change" | "check my work against the spec" | `check-spec` |
+| "report what you changed and why" | "wrap up for the next session" | `handoff` |
+| "list the decisions with impact in this change" | "record this decision as an ADR" | `domain-modeling` |
+
+## repo-map
+
+| Must load `repo-map` | Near miss | Must load |
+|---|---|---|
+| "map this repo" | "map this big migration effort" | `wayfinder` |
+| "start the architecture map of this repo" | "design the interface of this module" | `codebase-design` |
+| "this repo has no ARCHITECTURE.md, write one" | "write a README for the repo" | none |
