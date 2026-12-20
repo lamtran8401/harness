@@ -35,16 +35,8 @@ The neighbours come from the skill listing of the workspace on 2026-12-09:
 | Must load `build` | Near miss | Must load |
 |---|---|---|
 | "implement slice 2" | "spec this task" | `spec` |
-| "build it test first" | "check my work" | `check-spec` |
+| "build it test first" | "check my work" | the `verifier` agent |
 | "fix the checkout label as the plan says" | "fix the checkout label, yolo" | `yolo` |
-
-## check-spec
-
-| Must load `check-spec` | Near miss | Must load |
-|---|---|---|
-| "check my work against the spec" | "find bugs in this diff" | `/code-review` |
-| "does the change meet the criteria" | "clean up this diff" | `/simplify` |
-| "check it before the PR" | "review PR 42 of the team" | `/code-review` |
 
 ## handoff
 
@@ -90,7 +82,7 @@ The neighbours come from the skill listing of the workspace on 2026-12-09:
 
 | Must load `change-report` | Near miss | Must load |
 |---|---|---|
-| "how do I review this change" | "check my work against the spec" | `check-spec` |
+| "how do I review this change" | "check my work against the spec" | the `verifier` agent |
 | "report what you changed and why" | "wrap up for the next session" | `handoff` |
 | "list the decisions with impact in this change" | "record this decision as an ADR" | `domain-modeling` |
 

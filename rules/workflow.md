@@ -27,7 +27,8 @@ A change is done when it is complete and clean, so that the engineer reads finis
 - Read `ARCHITECTURE.md` of the repo before the code. A repo with no map gets one from the skill `repo-map` when the owner agrees.
 - Run a check that exercises the change, such as the `verify` skill of the repo or an end-to-end test, not only a type check. Say which check you could not run.
 - Before the last commit, run the checks of the repo and the skill `tidy`.
-- For an item of size M or L, run the skill `check-spec`, which starts the `verifier` agent in a fresh context.
+- For an item of size M or L, start the `verifier` agent from the main session, because agents do not nest. Give it the item folder, the diff base of each repo (`git merge-base origin/<base> HEAD`) and the criteria. Your own reread is not a check.
+- Check each important finding of the verifier against the file, then write the Review part of `progress.md`. Change nothing until the owner chooses. After 3 rounds of review, stop and ask the owner.
 - End with the skill `change-report`, with the decisions that have impact and their reasons. The owner reads the report, the review of the verifier, then the code.
 
 ## Git
@@ -40,5 +41,5 @@ A change is done when it is complete and clean, so that the engineer reads finis
 
 - Find the part that owns the job, and extend it. Never add a second part beside it.
 - A special case, a flag or a copy that only makes the task pass shows a wrong design. Change the design, or ask.
-- Before you choose a dependency, a pattern or a design that the repo does not show, set the research level of `~/.claude/harness/docs/research-method.md`, and tell the owner.
+- Before you choose a dependency, a pattern or a design that the repo does not show, set its research level with the skill `research-method`, and tell the owner.
 - When the right way costs more than the task allows, give both ways with their cost. A shortcut that the owner approves gets an item in `works/backlog/`.

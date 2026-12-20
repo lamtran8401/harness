@@ -8,7 +8,7 @@ These rules hold for code comments, error messages, test names, documents, commi
 
 ## Simplified Technical English
 
-Files, code comments, commit messages and the text of a PR follow Simplified Technical English (STE). `node ~/.claude/harness/tools/ste-check/ste-check.ts <file>` reports each sentence over 25 words and a short list of banned words, such as "should", "may" and "very". A file passes at 80%. The tool cannot check these:
+Files, code comments, commit messages and the text of a PR follow Simplified Technical English (STE). `ste-check <file>` reports each sentence over 25 words and a short list of banned words, such as "should", "may" and "very". A file passes at 80%. The tool cannot check these:
 
 - Write an instruction in 20 words or fewer, in the imperative and the active voice. Use "must" for a requirement and "can" for a possibility.
 - Keep a paragraph to one topic and 6 sentences or fewer. Keep the articles. Write no idioms.

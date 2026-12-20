@@ -1,56 +1,35 @@
 ---
 name: domain-modeling
-description: Build and sharpen a project's domain model. Use when discussing codebase terminology, writing or editing a GLOSSARY.md, or recording or editing an ADR.
+description: Keeps one language for the domain in docs/glossary.md and records decisions that are hard to undo in docs/adr/. Use when a talk turns on what a domain term means, when two words seem to name one thing, or when the owner says "add to the glossary", "record this decision" or "write an ADR".
 ---
 
-# Domain Modeling
+# Domain modeling
 
-Actively build and sharpen the project's domain model as you design. This is the *active* discipline: challenging terms, inventing edge-case scenarios, and writing the glossary and decisions down the moment they crystallise. (Merely *reading* the glossary for vocabulary is not this skill: that's a one-line habit any skill can do. This skill is for when you're changing the model, not just consuming it.)
+Goal: the owner, the code and each agent use one word for each domain concept, and each decision that is hard to undo has a short record of why. The glossary follows the idea of a shared domain language from Eric Evans, "Domain-Driven Design"; the record follows the decision records of Michael Nygard.
 
-## Where the files live
+## Files
 
 | File | Holds |
 |---|---|
-| `docs/glossary.md` | The terms of the domain of the workspace. In this skill, `GLOSSARY.md` means this file |
-| `docs/adr/` | The decision records of the workspace and its repos |
+| `docs/glossary.md` | the terms of the domain of the workspace, in the shape of `assets/glossary-template.md` |
+| `docs/adr/<nnnn>-<slug>.md` | one decision each, in the shape of `assets/adr-template.md`, with the next free number |
 
-- When the first term is resolved and no glossary exists, create `docs/glossary.md`. Never create a glossary at the workspace root or in a repo.
-- When a name in your output is a domain concept, use the glossary term. When the glossary has no term for it, name the gap.
-- For a record, copy the shape of the newest record in `docs/adr/`. It has front matter with `status`, `date` and `item`, a title `# ADR <n>: <decision>` and a `Scope:` line.
-- Take the next free number. The file name is `<nnnn>-<slug>.md`.
-- When your output contradicts a record, say so and name the record. Never override it in silence.
-- When a decision changes, set `status: superseded` and name the new record. Never delete a record.
+Create `docs/glossary.md` with the first term that the owner settles. Never put a glossary at the workspace root or in a repo.
 
-## During the session
+## During a talk
 
-### Challenge against the glossary
+- When the owner uses a term in another sense than the glossary, say so at once, with both senses, and ask which one holds.
+- When one word can name two concepts, such as "account" for a customer and for a login, propose one term for each.
+- Test a relation between concepts with a concrete case at its edge: "can an order be cancelled after one item has shipped?"
+- When the owner states how a thing works, check the code. Name each place where the code says otherwise.
+- Write a settled term into the glossary at once, not at the end.
 
-When the user uses a term that conflicts with the existing language in `GLOSSARY.md`, call it out immediately. "Your glossary defines 'cancellation' as X, but you seem to mean Y. Which is it?"
+## A decision record
 
-### Sharpen fuzzy language
+Offer a record only when all three hold: the decision is expensive to undo, a later reader would ask why, and a real alternative was rejected. When a later decision replaces it, set `status: superseded`, name the new record, and never delete the old one.
 
-When the user uses vague or overloaded terms, propose a precise canonical term. "You're saying 'account': do you mean the Customer or the User? Those are different things."
+## Gotchas
 
-### Discuss concrete scenarios
-
-When domain relationships are being discussed, stress-test them with specific scenarios. Invent scenarios that probe edge cases and force the user to be precise about the boundaries between concepts.
-
-### Cross-reference with code
-
-When the user states how something works, check whether the code agrees. If you find a contradiction, surface it: "Your code cancels entire Orders, but you just said partial cancellation is possible. Which is right?"
-
-### Update GLOSSARY.md inline
-
-When a term is resolved, update `GLOSSARY.md` right there. Don't batch these up: capture them as they happen. Use the format in [GLOSSARY-FORMAT.md](./GLOSSARY-FORMAT.md).
-
-`GLOSSARY.md` should be totally devoid of implementation details. Do not treat `GLOSSARY.md` as a spec, a scratch pad, or a repository for implementation decisions. It is a glossary and nothing else.
-
-### Offer ADRs sparingly
-
-Only offer to create an ADR when all three are true:
-
-1. **Hard to reverse**: the cost of changing your mind later is meaningful
-2. **Surprising without context**: a future reader will wonder "why did they do it this way?"
-3. **The result of a real trade-off**: there were genuine alternatives and you picked one for specific reasons
-
-If any of the three is missing, skip the ADR. Use the format in [ADR-FORMAT.md](./ADR-FORMAT.md).
+- The glossary holds what a term means in the domain, never how the code does it. A timeout, a cache or a retry is not a domain term.
+- When your output names a domain concept that the glossary lacks, name the gap instead of a new word of your own.
+- When your output goes against a record, say so and name the record.

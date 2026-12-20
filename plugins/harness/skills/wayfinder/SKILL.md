@@ -11,7 +11,7 @@ Goal: a `works/in-progress/<id>/map.md` with no open decision and no fog left. T
 
 ## The map
 
-The map is `works/in-progress/<id>/map.md`, in the shape of the `map.md` part of `~/.claude/rules/harness/work-items.md`. Each open decision is a part of the map with its type, its blockers, its question and later its answer. A resolved decision moves to "Decisions so far" as one line.
+The map is `works/in-progress/<id>/map.md`, in the shape of `assets/map-template.md` of this skill. Each open decision is a part of the map with its type, its blockers, its question and later its answer. A resolved decision moves to "Decisions so far" as one line.
 
 - **Destination:** what the end of the map looks like, such as a spec, a decision or a migration. Settle it first, because it fixes the scope.
 - **Open decisions:** each with its type and the decisions that block it. The frontier is each open decision with no open blocker.

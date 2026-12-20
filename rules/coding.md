@@ -4,7 +4,7 @@ These rules hold for every code file of an area. A workspace rule can add to thi
 
 - Follow the conventions of the area first. Reuse a helper of the area before you write a new one.
 - Write the failing test first.
-- A review sends work back for the defects of `~/.claude/harness/docs/review.md`: a swallowed error, a floating promise, dead code, a duplicate helper, a skipped test, a test that cannot fail, and a break of the rule `security`.
+- A review sends work back for the defects that the rule `code-style` lists: a swallowed error, a floating promise, dead code, a duplicate helper, a skipped test, a test that cannot fail, and a break of the rule `security`.
 - Add no dependency that the plan did not name.
 - Names, functions, types and design follow the rule `code-style`; queries, access, output and logs follow the rule `security`. Both load with a code file.
 

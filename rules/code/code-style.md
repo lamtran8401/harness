@@ -4,7 +4,7 @@ paths:
 ---
 # Code style
 
-These rules hold for the code that a change adds or edits. When the file follows another convention, such as an `I` prefix, follow the file. Never rename code that the change does not touch, and never rename a contract: a proto field, a GraphQL operation, a column or a merged class. `~/.claude/harness/docs/review.md` gives the tag of a break. The sources are in `~/.claude/harness/docs/code-style-sources.md`. The linter and the formatter of the repo own the rest of the style, in the lint config that the skill `repo-map` names. When a repo has no lint rule for one of these, it holds: no `any` and no ts comment, 40 lines for each new function, a depth of 2, 3 parameters (an injected constructor is exempt), no nested ternary, no `else` after `return`, named exports (a framework default such as a Next.js page is exempt), and no debug log or unused import.
+These rules hold for the code that a change adds or edits. When the file follows another convention, such as an `I` prefix, follow the file. Never rename code that the change does not touch, and never rename a contract: a proto field, a GraphQL operation, a column or a merged class. The linter and the formatter of the repo own the rest of the style, in the lint config that the skill `repo-map` names. When a repo has no lint rule for one of these, it holds: no `any` and no ts comment, 40 lines for each new function, a depth of 2, 3 parameters (an injected constructor is exempt), no nested ternary, no `else` after `return`, named exports (a framework default such as a Next.js page is exempt), and no debug log or unused import.
 
 ## Names
 
@@ -73,3 +73,16 @@ Fix each smell in the code that the change adds or edits. A smell in code that t
 
 - Throw an `Error` or a framework exception, never a string. Keep the cause: `{ cause: error }`.
 - Type a `catch` value as `unknown` and narrow it. Keep a `try` block small, around the call that can throw.
+
+## Defects
+
+A review sends work back for these, and only these. A break of the rest of this rule is a nit, which the author fixes before the work counts as done.
+
+- A swallowed error: a catch that hides a failure, or an error that turns into a default with no word.
+- A floating promise: a promise that nothing awaits, returns or catches.
+- A secret in a log, in an error text or in a commit.
+- Dead code: a function, a branch, a flag or a file that nothing reaches.
+- A duplicate helper: a new function that does what a helper of the area does.
+- A skipped test: a test that is skipped, disabled or in a comment, with no approval of the owner.
+- A test that cannot fail: it passes on the base, or it asserts only a mock call, a constant, `toBeDefined` or `not.toThrow`.
+- A break of the rule `security` in the code that the change adds or edits.

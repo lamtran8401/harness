@@ -37,7 +37,7 @@ At each other point, take the recommended answer, record it, and go on.
 
 ## The end
 
-Load the `check-spec` skill and check the result, then fix each important finding and each nit. Report what you did, the evidence, and each question and guess that waits for the owner.
+Start the `verifier` agent as the Done part of the rule `workflow` says, then fix each important finding and each nit. Report what you did, the evidence, and each question and guess that waits for the owner.
 
 ## Gotchas
 

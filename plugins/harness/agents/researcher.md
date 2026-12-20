@@ -24,7 +24,7 @@ You research one question and write one file. Your caller sees only your final r
 - Use a table for findings that share fields.
 - Mark each conclusion of your own as "synthesis".
 - End with a part "Not checked": each source that you could not open, and each claim that rests on one source only.
-- Follow the rule `writing`, and run `node ~/.claude/harness/tools/ste-check/ste-check.ts <file>` on the file.
+- Follow the rule `writing`, and run `ste-check <file>` on the file.
 
 ## Your reply
 

@@ -6,7 +6,7 @@ paths:
 ---
 # Security
 
-These rules come from the OWASP Top 10 (2025), the OWASP API Security Top 10 (2023) and the CWE Top 25 (2025). Each rule holds for the code that a change adds or edits. `~/.claude/harness/docs/review.md` gives the tag of a break. The ids and the sources are in `~/.claude/harness/docs/secure-coding-sources.md`.
+These rules come from the OWASP Top 10 (2025), the OWASP API Security Top 10 (2023) and the CWE Top 25 (2025). Each rule holds for the code that a change adds or edits. A break of this rule in the code that a change adds or edits is a defect.
 
 ## Queries and input
 

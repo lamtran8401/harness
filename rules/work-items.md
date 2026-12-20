@@ -58,65 +58,11 @@ size: <S, M or L>
 
 ## spec.md
 
-The decisions of the owner and what must be true when the item is done. The skill `spec` holds the method.
-
-```markdown
----
-id: <id>
----
-# <id> · Spec
-
-> In short: <what changes for the user, or the question to answer, in 2 sentences>.
-
-## Decisions of the owner
-
-| Date | Decision | Reason |
-|---|---|---|
-
-## Acceptance criteria
-
-- **<short name>:** <one behaviour that a user or a caller sees>. (<source>)
-
-For research: the question, what is enough to decide, and how we judge the options.
-
-## Out of scope
-
-- <a thing that this item does not do>
-```
+The decisions of the owner and what must be true when the item is done. The skill `spec` holds the method. The template is `assets/spec-template.md` of the skill `spec`.
 
 ## plan.md
 
-How the code works today and how the work goes. The skill `plan` holds the method.
-
-```markdown
----
-id: <id>
-approved: no
----
-# <id> · Plan
-
-> In short: <what the build changes, or the answer, in 2 or 3 sentences>.
-
-## Today
-
-- <how it works now> (`<file>:<line>`).
-
-## Approach
-
-| Decision | Why |
-|---|---|
-
-## Slices
-
-| Slice | Work | Proof |
-|---|---|---|
-
-For research: findings or options, each with its source, and a recommendation.
-
-## Not checked
-
-- <what the plan leaves unchecked, and why>
-```
+How the code works today and how the work goes. The skill `plan` holds the method. The template is `assets/plan-template.md` of the skill `plan`.
 
 ## progress.md
 
@@ -153,24 +99,4 @@ The review of the verifier: criteria and their state, findings with their tag, c
 
 ## map.md
 
-Only for an item of size L while decisions are open. The skill `wayfinder` holds the method.
-
-```markdown
-# <id> · Map
-
-## Destination
-
-<what the end of this map looks like>
-
-## Decisions so far
-
-- **<decision>:** <the answer in one line>.
-
-## Open decisions
-
-### <decision>
-
-Type: <research, prototype, questions or task>. Blocked by: <names, or "none">.
-
-<the question, and later the answer with its evidence>
-```
+Only for an item of size L while decisions are open. The skill `wayfinder` holds the method. The template is `assets/map-template.md` of the skill `wayfinder`.

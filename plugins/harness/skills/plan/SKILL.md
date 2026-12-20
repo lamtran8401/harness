@@ -11,7 +11,7 @@ The plan builds on `spec.md`. When an item of size M or L has no spec, say so an
 
 ## Shape
 
-- Take the "plan.md" template from `~/.claude/rules/harness/work-items.md`. A research or an architecture item holds findings or options with their sources, as the template notes.
+- Take the template `assets/plan-template.md` of this skill. A research or an architecture item holds findings or options with their sources, as the template notes.
 - The template is a base. Leave out a part that would stay empty. Add a part that the item needs, such as a rollout, a migration order or a feature flag, with a heading that names it.
 
 ## Content
@@ -19,7 +19,7 @@ The plan builds on `spec.md`. When an item of size M or L has no spec, say so an
 - "Today" states how the code works now. Each fact has a file and a line.
 - The approach is a table of decision and reason. A decision names the part that owns the job, and the reason says why that part.
 - Each slice names its repo, its sub-task when it has one, its files, its proof and its hours. Name the test file of the proof, and its line when the file exists.
-- Set the research level of `~/.claude/harness/docs/research-method.md`. At level 2 or 3, add the part Options with a Strategy column: adopt, integrate, extend or design. The Recommendation names each rejected option.
+- Set the research level with the skill `research-method`. At level 2 or 3, add the part Options with a Strategy column: adopt, integrate, extend or design. The Recommendation names each rejected option.
 - Say the order of the slices, their branches, and which slices can ship apart.
 - For research, each finding has its source, and a long one lives in `docs/references/<topic>.md`. For architecture, the recommendation is measured by "How we judge" of the spec.
 - End with what the plan leaves unchecked.

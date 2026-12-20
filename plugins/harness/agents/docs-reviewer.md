@@ -18,8 +18,8 @@ The task names the changed files. Read them, and read each file that they point 
 - **Duplicates.** One fact stated in two places. Name the place where it belongs, and the place to cut.
 - **Gaps.** A step that a reader cannot do with the text alone, such as a file shape with no template or a word with no definition.
 - **Load.** A rule with `paths:` loads only when a matching file is read. Check that each fact that a session needs from the start is in a file that loads from the start.
-- **Writing.** Run `node ~/.claude/harness/tools/ste-check/ste-check.ts <file>` on each changed Markdown file, and give each file under 100%.
+- **Writing.** Run `ste-check <file>` on each changed Markdown file, and give each file under 100%.
 
 ## Report
 
-Rank the findings, the worst first. Give each one its file and line, the problem and a fix. Tag each finding as `~/.claude/harness/docs/review.md` says. End with a part "Not checked". Keep the report under 60 lines.
+Rank the findings, the worst first. Give each one its file and line, the problem and a fix. Tag each finding: important for a stale path or a contradiction that misleads a reader, nit for a break of the rule `writing`, and pre-existing for a problem that was there before the change. End with a part "Not checked". Keep the report under 60 lines.

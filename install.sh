@@ -9,6 +9,7 @@ CLAUDE_DIR="$HOME/.claude"
 RULES="$CLAUDE_DIR/rules"
 RULES_LINK="$RULES/harness"
 ALIAS_LINK="$CLAUDE_DIR/harness"
+COMMAND_LINK="$HOME/.local/bin/ste-check"
 STATE_DIR="$CLAUDE_DIR/harness-state"
 STATE="$STATE_DIR/state"
 LOG="$STATE_DIR/install.log"
@@ -158,6 +159,10 @@ install_links() {
   make_link "$RULES_LINK" "$HARNESS/rules" "rules"
   # the rules, agents and skills name this fixed path, so the folder can sit anywhere
   make_link "$ALIAS_LINK" "$HARNESS" "path"
+  # the writing rule and the agents run `ste-check <file>`, so the command must not depend on where the folder sits
+  run mkdir -p "$HOME/.local/bin"
+  make_link "$COMMAND_LINK" "$HARNESS/tools/ste-check/ste-check.sh" "command"
+  case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) warn "~/.local/bin is not in PATH; add it so that ste-check runs" ;; esac
 }
 
 install_settings() {
@@ -233,6 +238,7 @@ do_status() {
   check "plugin $PLUGIN installed" has_plugin "$PLUGIN"
   check "rules link $RULES_LINK" link_points_to "$RULES_LINK" "$HARNESS/rules"
   check "path link $ALIAS_LINK" link_points_to "$ALIAS_LINK" "$HARNESS"
+  check "command link $COMMAND_LINK" link_points_to "$COMMAND_LINK" "$HARNESS/tools/ste-check/ste-check.sh"
   [ -n "$NODE" ] && check "general settings merged" "$NODE" "$HARNESS/config/settings/merge-settings.mjs" --status
   check "guard blocks a read of ~/.ssh with a bare PATH" guard_blocks_secret
   check "status line renders" statusline_renders
@@ -254,14 +260,14 @@ restore_old_rules() {
 
 do_clean() {
   if [ "$FULL" = 1 ]; then head_ "Clean (full)"; else head_ "Clean (light)"; fi
-  say "  Removes: the plugin, the marketplace, the rules link and the path link."
+  say "  Removes: the plugin, the marketplace, the rules link, the path link and the ste-check command."
   [ "$FULL" = 1 ] && say "  Also: reverts the general settings that the install added, restores the old rules, removes the state (the log stays)."
   [ "$FULL" = 1 ] || say "  Keeps: your settings, the backups and the state. Run clean --full to remove those too."
   say "  Never touches: the settings files of your workspaces."
   ask "Continue?" || { warn "cancelled"; return 1; }
   has_plugin "$PLUGIN" && run claude plugin uninstall "$PLUGIN" --scope user && ok "removed $PLUGIN" && log "removed $PLUGIN"
   marketplace_is_here "$MARKETPLACE" && run claude plugin marketplace remove "$MARKETPLACE" && ok "removed marketplace '$MARKETPLACE'" && log "removed marketplace $MARKETPLACE"
-  for link in "$RULES_LINK:$HARNESS/rules" "$ALIAS_LINK:$HARNESS"; do
+  for link in "$RULES_LINK:$HARNESS/rules" "$ALIAS_LINK:$HARNESS" "$COMMAND_LINK:$HARNESS/tools/ste-check/ste-check.sh"; do
     path=${link%%:*}; target=${link#*:}
     if link_points_to "$path" "$target"; then run rm "$path" && ok "removed link $path" && log "removed link $path"
     elif [ -e "$path" ] || [ -L "$path" ]; then warn "kept $path: it does not point to this folder"; fi

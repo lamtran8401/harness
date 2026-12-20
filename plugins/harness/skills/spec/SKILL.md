@@ -11,7 +11,7 @@ The why of the item is in `intent.md`, and the way to build it goes in `plan.md`
 
 ## Shape
 
-- Take the "spec.md" template from `~/.claude/rules/harness/work-items.md`. A research or an architecture item holds the question and what is enough to decide, as the template notes.
+- Take the template `assets/spec-template.md` of this skill. A research or an architecture item holds the question and what is enough to decide, as the template notes.
 - The template is a base. Leave out a part that would stay empty. Add a part that the item needs, such as a migration, a rollout or a data fix, with a heading that names it.
 
 ## Before you write

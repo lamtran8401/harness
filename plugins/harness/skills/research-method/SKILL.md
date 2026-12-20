@@ -1,3 +1,8 @@
+---
+name: research-method
+description: Sets how much research a choice needs, from following the repo to comparing options against primary sources. Use before you choose a dependency, a pattern or a design that the repo does not show, or when the owner asks "which library", "compare the options" or "is there a standard way".
+---
+
 # Research method
 
 Use this method when a choice is new to the repo and a wrong choice is costly. The research level sets how much work the choice needs.

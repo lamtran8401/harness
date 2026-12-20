@@ -10,7 +10,7 @@ The repo map tells an agent the structure before it writes code, so that the cod
 ## Create
 
 1. Read the repo: its apps, its modules, the files that hold shared code, and how the parts import each other.
-2. Copy `template.md` of this skill to `ARCHITECTURE.md` at the root of the repo.
+2. Copy `assets/architecture-template.md` of this skill to `ARCHITECTURE.md` at the root of the repo.
 3. Fill each part with what the repo has today. Write a direction for a part that does not exist yet, such as "the first change that needs a shared type creates the package".
 4. Keep it under about 40 lines. Name files and folders as code. Prefer "do not" for a rule that the agent tends to break.
 5. Show it to the owner, who can change any line.

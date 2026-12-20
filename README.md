@@ -11,10 +11,10 @@ A workspace keeps only its own facts: its `CLAUDE.md`, its own rules and the ski
 | Rules | `rules/`, `rules/code/`, `rules/stacks/` | How the agent works, writes and codes. `workflow`, `writing` and `coding` load at the start. `work-items`, `code-style`, `security` and `testing` load with an item, a code file or a test file. `nestjs` and `rust` load only with a file of that stack |
 | Guards | `plugins/harness/hooks/` | `guard.mjs` blocks an unsafe tool call before it runs |
 | Agents | `plugins/harness/agents/` | `verifier`, `researcher`, `docs-reviewer`: each works in a fresh context |
-| Skills | `plugins/harness/skills/` | The steps of an item: `spec`, `plan`, `build`, `check-spec`, `handoff`, `yolo`, `wayfinder`. The end of each change: `tidy` and `change-report`. The map of a repo: `repo-map`. The helpers: `diagnosing-bugs`, `grill-me`, `domain-modeling`, `codebase-design` |
+| Skills | `plugins/harness/skills/` | The steps of an item: `spec`, `plan`, `build`, `handoff`, `yolo`, `wayfinder`. The end of each change: `tidy` and `change-report`. The map of a repo: `repo-map`. The helpers: `diagnosing-bugs`, `grill-me`, `domain-modeling`, `codebase-design`, `research-method` |
 | Config | `config/` | The recommended settings with their merge script, and a status line |
 | Tools | `tools/` | `ste-check`, a writing checker. `skill-trigger`, a test that each skill loads from its usual prompts. `scaffold.sh`, which creates the folders and files of a workspace |
-| Docs | `docs/` | The research behind the code rules, and the research method |
+| Docs | `docs/` | The sources of the rules `code-style` (`code-style-sources.md`) and `security` (`secure-coding-sources.md`) |
 
 ## Guards
 
@@ -98,8 +98,8 @@ A rule of `deny` wins over `ask`, and `ask` wins over `allow`, in whichever sett
 
 ## Not covered yet
 
-The engineer receives only a complete change. Each repo has a short map, `ARCHITECTURE.md` (skill `repo-map`), that the agent reads first and keeps current. Each change ends with the skill `tidy`, which removes the copies and the misplaced code that the change made, and the skill `change-report`, which tells the engineer what to read, in what order, and why each decision with impact was taken. The `verifier` agent and the `check-spec` skill check the work against its spec, the map and the report.
+The engineer receives only a complete change. Each repo has a short map, `ARCHITECTURE.md` (skill `repo-map`), that the agent reads first and keeps current. Each change ends with the skill `tidy`, which removes the copies and the misplaced code that the change made, and the skill `change-report`, which tells the engineer what to read, in what order, and why each decision with impact was taken. The `verifier` agent checks the work against its spec, the map and the report.
 
 ## Credits
 
-Four skills are changed copies of the skills of Matt Pocock: `codebase-design` (which also holds his `improve-codebase-architecture`), `diagnosing-bugs`, `domain-modeling` and `grill-me`. Their MIT license is in `plugins/harness/skills/LICENSE-mattpocock-skills`. The license of this repo is in `LICENSE`.
+The skills `codebase-design`, `domain-modeling` and `diagnosing-bugs` build on public ideas: the deep module and "design it twice" of John Ousterhout, the seam of Michael Feathers, ports and adapters of Alistair Cockburn, the domain language of Eric Evans and the decision records of Michael Nygard. The license of this repo is in `LICENSE`.
