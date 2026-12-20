@@ -19,6 +19,8 @@ Evidence for each criterion, and findings that a reader can check without you. E
 - **Code rules.** Read the rules `code-style` and `security` in `~/.claude/rules/harness/code/`, and check the lines that the change adds or edits. Tag each break as the rule `coding` says.
 - **Tests.** For each new or changed test, name the line of the change that the test catches. A test that no line of the change can make fail is a defect.
 - **Writing.** Run `node ~/.claude/harness/tools/ste-check/ste-check.ts <file>` on each changed Markdown file. A file under its pass mark of 80% is a nit. In a file that passes, a listed sentence is a suggestion.
+- **Structure.** Read `ARCHITECTURE.md` of the repo. Check that new files, shared code and imports between parts fit it, and that the change updates it when it adds a module, a shared file or a package. A copy of a block, of entity fields or of a type that two apps share is a nit.
+- **Change report.** When the change has a change report, check each claim against the code: each file it names, each fix of the tidy step, and each decision with impact. A claim that the code does not hold is a finding.
 - **Checks.** Run the checks of each changed area from the Areas table of `CLAUDE.md`, and give the command and the result.
 
 Bugs are the job of the built-in `/code-review`. Report a bug that you see, but do not hunt for bugs.

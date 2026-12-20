@@ -31,5 +31,7 @@ Files, code comments, commit messages and the text of a PR follow Simplified Tec
 - Write the decisions and the facts that a reader acts on.
 - Link to a source instead of a copy of it.
 - Do not open by repeating the title. Do not close by repeating the body.
+- A document holds the current state. When a part is done, replace its record with a summary of a few lines.
+- Move a long record, such as the tables of a finished trial, to `docs/references/<topic>.md`, and link it.
 - A document has no line limit. The reviewer judges the length.
 - Add a panel ("In short", "Good to know" or "Watch out") only when a reader who scans gains from it. A panel has 3 sentences or fewer, never repeats the body, and a document has 3 panels or fewer.

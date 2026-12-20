@@ -14,10 +14,11 @@ An item of size S has no plan. Its one slice is the change that `intent.md` name
 - Work in vertical slices: one test, then the smallest code that makes it pass, then the next test. Each test is a tracer bullet that teaches the next one. A batch of tests written before any code tests an imagined shape.
 - Test at the seam that the plan names.
 - Refactor after the slice is green, never inside the loop.
+- When the last slice is green, run the skill `tidy`, then end with the skill `change-report`. A slice that extracts or moves code gets its own refactor commit, before the feature commit.
 
 ## progress.md
 
-The shape is the `progress.md` part of `~/.claude/rules/harness/work-items.md`. Each slice gets its date and branch, and what changed for a user or a caller. It also gets each change from the plan with its reason, and a table of checks and results.
+The shape is the `progress.md` part of `~/.claude/rules/harness/work-items.md`. Each slice gets its date and branch, and what changed for a user or a caller, in a few lines. It also gets each change from the plan with its reason, and the result of the checks. When the item is done, the change report replaces the records of its slices.
 
 Keep the "Next session" part true after each slice: the state of each repo and branch, and the next step.
 

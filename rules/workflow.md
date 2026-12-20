@@ -25,7 +25,8 @@
 - Weigh each claim or request of the owner before you act on it. Agree only with a reason. When the evidence says otherwise, give the counter-argument and the evidence, then let the owner decide.
 - When the owner points out a mistake, check it first. Say "you are right" only for the part that the check confirms, and name any part that you still hold.
 - A command with no argument takes it from the record. Say which value you took.
-- Stop at the end of a step, at a blocking question, at a gate, and before a step that is hard to undo. A `yolo` run stops only for the cases that the `yolo` skill names.
+- Stop at a blocking question, at a gate, before a step that is hard to undo, and when a change is done. A `yolo` run stops only for the cases that the `yolo` skill names.
+- Ask about a decision with impact before the code, as a question. Never hand in a half-done change for review, unless the owner asks for a skeleton.
 
 ## Items
 
@@ -38,11 +39,22 @@ An item is one unit of work, such as a task or a chore. Its folder moves from `w
 - Before you work on an item, read the Next session part of its `progress.md`.
 - Before you create the first file of an item, read `~/.claude/rules/harness/work-items.md`.
 - A review page is an artifact made from the Markdown of an item. Make one only on request.
+- Keep the files of an item short. `progress.md` holds the current state and the Next session part.
 
 ## Memory
 
 - When the owner says a thing that conflicts with your memory, say so in the chat.
 - Before you act on a status fact older than 6 months, check it with the owner.
+
+## Done
+
+A change is done when it is complete and clean, so that the engineer reads finished code.
+
+- Read `ARCHITECTURE.md` of the repo before the code. A repo with no map gets one from the skill `repo-map` when the owner agrees.
+- Before the last commit, run the checks of the repo and the skill `tidy`.
+- Verify: for an item of size M or L, run the skill `check-spec` after `tidy`. The `verifier` agent checks the work in a fresh context against the spec, the repo map and the change report.
+- End with the skill `change-report`, with the decisions that have impact and their reasons.
+- The owner reviews last: the change report, the review of the verifier, then the code in the order of the report.
 
 ## Git
 
