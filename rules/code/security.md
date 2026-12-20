@@ -15,6 +15,7 @@ These rules come from the OWASP Top 10 (2025), the OWASP API Security Top 10 (20
 - Never pass a request object into the filter of a query. Check that each filter value is a scalar of the expected type.
 - Give each field of a request a validator or a schema.
 - Treat a queue message, an RPC request and the response of another service as untrusted. Validate each one with a schema.
+- The response of an API of the same repo, typed by a shared contract package, is not the response of another service. Its cast needs only the reason comment of the rule `code-style`, and a cast with no reason is a nit.
 - Cap each page size and list size with a limit that has a source. When a field has no source for a limit, record a finding. Never invent a limit.
 - Never pass input to `eval`, `new Function`, `child_process` or `new RegExp`.
 

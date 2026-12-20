@@ -1,5 +1,5 @@
 {
   "name": "harness",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Guard hook, role agents (verifier, researcher, docs-reviewer) and skills for repeated actions"
 }
