@@ -11,7 +11,7 @@ The why of the item is in `intent.md`, and the way to build it goes in `plan.md`
 
 ## Shape
 
-- Take the template from `~/.claude/rules/harness/work-items.md` by the `kind` in `intent.md`. A feature, a fix or a chore uses "spec.md". A research or an architecture item uses "spec.md for research and architecture".
+- Take the "spec.md" template from `~/.claude/rules/harness/work-items.md`. A research or an architecture item holds the question and what is enough to decide, as the template notes.
 - The template is a base. Leave out a part that would stay empty. Add a part that the item needs, such as a migration, a rollout or a data fix, with a heading that names it.
 
 ## Before you write
@@ -29,7 +29,7 @@ The why of the item is in `intent.md`, and the way to build it goes in `plan.md`
 
 ## Gotchas
 
-- Write criteria for the scope of this item only. A later case goes to "Findings for later" in `progress.md`, with the item that owns it.
+- Write criteria for the scope of this item only. A later case goes to "Questions and guesses" in `progress.md`, as a finding with the item that owns it.
 - A validation rule needs a source for that exact field: a design, a schema, a known code format or the ask. A limit copied from a look-alike field is a guess.
 - A choice that reaches a contract or the repo of another team needs domain evidence: the legacy model, its docs and how users act. Name the cost of a later change before you recommend one option.
 - A one-line decision can hide a removal. List what it adds or removes on each page, contract, table and record.

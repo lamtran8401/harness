@@ -11,7 +11,7 @@ The plan builds on `spec.md`. When an item of size M or L has no spec, say so an
 
 ## Shape
 
-- Take the template from `~/.claude/rules/harness/work-items.md` by the `kind` in `intent.md`. A feature, a fix or a chore uses "plan.md". A research or an architecture item uses "plan.md for research and architecture".
+- Take the "plan.md" template from `~/.claude/rules/harness/work-items.md`. A research or an architecture item holds findings or options with their sources, as the template notes.
 - The template is a base. Leave out a part that would stay empty. Add a part that the item needs, such as a rollout, a migration order or a feature flag, with a heading that names it.
 
 ## Content

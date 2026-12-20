@@ -4,47 +4,27 @@ paths:
 ---
 # Item files
 
-An item folder holds at most five Markdown files, and the size of the item decides which. This file is the base template of each one.
+An item folder holds at most five Markdown files, and the size of the item decides which. The files are the memory of the item across sessions, not drafts for review. Each file holds the current state: when a part changes, replace it.
 
 ## Size and kind
 
-The first skill that touches an item writes `kind` and `size` in the front matter of `intent.md`, and tells the owner. Its Size line gives the reason in one line, and the owner can change both.
+The first skill that touches an item writes `kind` and `size` in the front matter of `intent.md`, with the reason in one line, and tells the owner, who can change both.
 
 | Size | When | Files |
 |---|---|---|
-| S | One area, one obvious change, a test can prove it, and no open question | `intent.md`, `progress.md` |
-| M | One or two areas, a few criteria, and nothing hard to undo | `intent.md`, `spec.md`, `plan.md`, `progress.md` |
-| L | Several areas, a contract change, or a decision that is hard to undo | The files of M, and `map.md` when decisions are open |
+| S | One area, one obvious change, a test can prove it, no open question | `intent.md`, `progress.md` |
+| M | One or two areas, a few criteria, nothing hard to undo | the files of S, `spec.md`, `plan.md` |
+| L | Several areas, a contract change, or a decision that is hard to undo | the files of M, and `map.md` while decisions are open |
 
-| Kind | `spec.md` holds | `plan.md` holds | Templates |
-|---|---|---|---|
-| feature, fix, chore | The criteria | The slices, each with its proof | "spec.md" and "plan.md" |
-| research, architecture | The question, and what is enough to decide | The findings or the options, each with its source | "spec.md for research and architecture" and "plan.md for research and architecture" |
-
-- An item of size S has no spec and no plan. Its criteria are the "Done when" lines of `intent.md`. When it needs a spec or a plan, change its size to M.
-- A research or architecture item is size M or L.
-- Questions, guesses and findings of an item have one home: the "Questions and guesses" part of `progress.md`. A detail of the spec names the topic of its question or guess.
-
-## Content of intent.md
-
-The skills `spec` and `plan` hold the method of `spec.md` and `plan.md`.
-
-- Start each point with what happens in the real world, such as a user who saves a row. Then say why the business needs it. Only then name the field or the table.
-- An ask can name a solution in place of a problem. Find the problem behind it, and say when the named solution does not solve it.
-- A fact of a legacy system or of another item needs its source, such as a page or an item id. When a real-world reason is your reading, say so.
-- The intent states no design. When it shows that the size is wrong, change the size and tell the owner.
-
-## Rules
-
-- A template is a base. Leave out a part that would stay empty, and add a part that the item needs.
-- An item folder holds no other Markdown file. A note, a review, a handoff or a decision is a part of one of these files.
-- Pictures and files that the owner gives go in `attachments/`. `intent.md` names each file and says what it is, such as the main document of the item.
-- Each file states the current state. When a part changes, replace it.
-- A folder made before these rules can hold other files, such as `handoff.md` or `review.md`. Keep them, write the next handoff or review in the old file, and tell the owner.
+- An item of size S has no spec and no plan; its criteria are the "Done when" lines of `intent.md`. When it needs more, change its size to M.
+- A research or architecture item is size M or L. Its spec holds the question, and its plan holds the findings or the options, each with a source.
+- Questions, guesses and findings have one home: the "Questions and guesses" part of `progress.md`.
+- Pictures and files that the owner gives go in `attachments/`, and `intent.md` names each one. A long record, such as the tables of a trial, goes in `docs/references/<topic>.md`, and the item links it.
+- A template below is a base: leave out a part that would stay empty, and add a part that the item needs. A folder made before these rules keeps its old files.
 
 ## intent.md
 
-Our reading of the input, with the kind and the size of the item. It also holds the words of the owner as the input.
+Our reading of the ask. Start each point with what happens in the real world, then why it matters, and only then the field or the table. Find the problem behind an ask that names a solution. Name the source of a fact from another system or item. The intent states no design.
 
 ```markdown
 ---
@@ -54,27 +34,28 @@ size: <S, M or L>
 ---
 # <id> · Intent
 
-> In short: <the problem and the change, in 2 or 3 sentences of everyday words>.
+> In short: <the problem and the change, in 2 or 3 sentences>.
 
 - **The ask:** <the words of the owner>
-- **Files:** <each file of `attachments/` and what it is, or "none">
-- **The problem:** <what happens in the real world today, and what goes wrong>
-- **Who has it:** <each role, and what the person sees or must do>
+- **Files:** <each file of `attachments/`, or "none">
+- **The problem:** <what happens today, and what goes wrong>
+- **Who has it:** <each role, and what it sees or must do>
 - **Done when:** <results that a user, a caller or QA can see>
-- **Out of scope:** <what this item does not do, and the item that does it>
-- **Size:** <the reason for the size, in one line>
+- **Out of scope:** <what this item does not do>
+- **Size:** <the reason, in one line>
 ```
 
 ## spec.md
 
+The decisions of the owner and what must be true when the item is done. The skill `spec` holds the method.
+
 ```markdown
 ---
 id: <id>
-areas: [<area>, <area>]
 ---
 # <id> · Spec
 
-> In short: <what changes for the user, and what stays, in 2 sentences>.
+> In short: <what changes for the user, or the question to answer, in 2 sentences>.
 
 ## Decisions of the owner
 
@@ -83,11 +64,9 @@ areas: [<area>, <area>]
 
 ## Acceptance criteria
 
-- [ADD] **<short name>:** <one behaviour that a user or a caller sees>. (<source>)
+- **<short name>:** <one behaviour that a user or a caller sees>. (<source>)
 
-## Details
-
-- **<topic>:** <a fact or a rule that the criteria need>. (<source>)
+For research: the question, what is enough to decide, and how we judge the options.
 
 ## Out of scope
 
@@ -96,6 +75,8 @@ areas: [<area>, <area>]
 
 ## plan.md
 
+How the code works today and how the work goes. The skill `plan` holds the method.
+
 ```markdown
 ---
 id: <id>
@@ -103,11 +84,11 @@ approved: no
 ---
 # <id> · Plan
 
-> In short: <what the build changes, in each repo, in 2 or 3 sentences>.
+> In short: <what the build changes, or the answer, in 2 or 3 sentences>.
 
 ## Today
 
-- <how the code works now> (`<file>:<line>`).
+- <how it works now> (`<file>:<line>`).
 
 ## Approach
 
@@ -116,95 +97,10 @@ approved: no
 
 ## Slices
 
-| Slice | Sub-task | Repo | Work | Proof | Hours |
-|---|---|---|---|---|---|
-
-### <slice name>
-
-Files: `<file>`. Tests: `<test file>:<line>`: <what the test proves>.
-
-## Not checked
-
-- <what the plan leaves unchecked, and why>
-```
-
-## spec.md for research and architecture
-
-```markdown
----
-id: <id>
-kind: <research or architecture>
----
-# <id> · Spec
-
-> In short: <the question and why it matters now, in 2 sentences>.
-
-## Decisions of the owner
-
-| Date | Decision | Reason |
+| Slice | Work | Proof |
 |---|---|---|
 
-## Question
-
-<the one question that the item answers>
-
-## Enough to decide
-
-- <what the answer must show, such as a source, a number, a test or a prototype>
-
-## Options to weigh
-
-Architecture only.
-
-| Option | What it is |
-|---|---|
-
-## How we judge
-
-- <a measure that decides between the options, such as cost, risk, locality or how easy it is to test>
-
-## Out of scope
-
-- <a question that this item does not answer>
-```
-
-## plan.md for research and architecture
-
-```markdown
----
-id: <id>
-approved: no
----
-# <id> · Plan
-
-> In short: <the answer or the recommended option, in 2 or 3 sentences>.
-
-## Today
-
-- <what is known now> (<source>).
-
-## Approach
-
-| Decision | Why |
-|---|---|
-
-## Findings
-
-Research only. A long finding lives in `docs/references/<topic>.md`, and this table links it.
-
-| Finding | Source |
-|---|---|
-
-## Options
-
-Architecture only.
-
-| Option | Gains | Costs | Risks |
-|---|---|---|---|
-
-## Recommendation
-
-<the answer or the option to take, and why, measured by "How we judge" of the spec>
+For research: findings or options, each with its source, and a recommendation.
 
 ## Not checked
 
@@ -213,30 +109,23 @@ Architecture only.
 
 ## progress.md
 
-The log of the build, and the first file that a new session reads.
+The first file that a new session reads. It holds the current state, not a log: when a slice or a step is done, its record shrinks to a few lines, and the change report of the item replaces the records of its slices.
 
 ```markdown
 # <id> · Progress
 
 ## Next session
 
-Date: <yyyy-mm-dd>. Each claim was true on that date; check each branch and tree before you act.
+Date: <yyyy-mm-dd>. Each claim was true on that date; check each branch before you act.
 
 | Repo | Branch | State |
 |---|---|---|
 
 Next step: <the next action, and what it waits for>.
 
-## <slice name> (done <yyyy-mm-dd>, not committed)
+## Done so far
 
-Branch `<branch>` in `<repo>`.
-
-
-- <what changed for a user or a caller>
-- Change from the plan: <the change and its reason>.
-
-| Check | Result |
-|---|---|
+- <slice or step, date>: <what changed for a user, in one line>.
 
 ## Questions and guesses
 
@@ -246,27 +135,12 @@ Branch `<branch>` in `<repo>`.
 
 ## Review
 
-Date: <yyyy-mm-dd>. Diff base: <base>.
-
-| Criterion | State | Evidence |
-|---|---|---|
-
-| Tag | Where | Problem | Fix |
-|---|---|---|---|
-
-| Check | Result |
-|---|---|
-
-Not checked: <what the review did not check, and why>.
-
-## Findings for later
-
-- <a case for a later item>: <what was seen>. Owner: <item key or "not known">.
+The review of the verifier: criteria and their state, findings with their tag, checks, and what it did not check.
 ```
 
 ## map.md
 
-Only for an item of size L with open decisions.
+Only for an item of size L while decisions are open. The skill `wayfinder` holds the method.
 
 ```markdown
 # <id> · Map
@@ -277,21 +151,13 @@ Only for an item of size L with open decisions.
 
 ## Decisions so far
 
-- **<decision name>:** <the answer in one line>.
+- **<decision>:** <the answer in one line>.
 
 ## Open decisions
 
-### <decision name>
+### <decision>
 
-Type: <research, prototype, questions or task>. Blocked by: <names, or "none">. Taken: <yyyy-mm-dd, or empty>.
+Type: <research, prototype, questions or task>. Blocked by: <names, or "none">.
 
 <the question, and later the answer with its evidence>
-
-## Not yet specified
-
-- <a question that is coming but that you cannot state sharply yet>
-
-## Out of scope
-
-- <work beyond the destination>: <why>
 ```

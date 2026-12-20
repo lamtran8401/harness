@@ -11,7 +11,7 @@ A workspace keeps only its own facts: its `CLAUDE.md`, its own rules and the ski
 | Rules | `rules/`, `rules/code/`, `rules/stacks/` | How the agent works, writes and codes. `workflow`, `writing` and `coding` load at the start. `work-items`, `code-style`, `security` and `testing` load with an item, a code file or a test file. `nestjs` and `rust` load only with a file of that stack |
 | Guards | `plugins/harness/hooks/` | `guard.mjs` blocks an unsafe tool call before it runs |
 | Agents | `plugins/harness/agents/` | `verifier`, `researcher`, `docs-reviewer`: each works in a fresh context |
-| Skills | `plugins/harness/skills/` | The steps of an item: `spec`, `plan`, `build`, `check-spec`, `handoff`, `yolo`, `wayfinder`. The end of each change: `tidy` and `change-report`. The map of a repo: `repo-map`. The helpers: `diagnosing-bugs`, `grill-me`, `domain-modeling`, `improve-codebase-architecture`, `codebase-design` |
+| Skills | `plugins/harness/skills/` | The steps of an item: `spec`, `plan`, `build`, `check-spec`, `handoff`, `yolo`, `wayfinder`. The end of each change: `tidy` and `change-report`. The map of a repo: `repo-map`. The helpers: `diagnosing-bugs`, `grill-me`, `domain-modeling`, `codebase-design` |
 | Config | `config/` | The recommended settings with their merge script, and a status line |
 | Tools | `tools/` | `ste-check`, a writing checker. `skill-trigger`, a test that each skill loads from its usual prompts. `scaffold.sh`, which creates the folders and files of a workspace |
 | Docs | `docs/` | The research behind the code rules, and the research method |
@@ -102,4 +102,4 @@ The engineer receives only a complete change. Each repo has a short map, `ARCHIT
 
 ## Credits
 
-Five skills are changed copies of the skills of Matt Pocock: `codebase-design`, `diagnosing-bugs`, `domain-modeling`, `grill-me` and `improve-codebase-architecture`. Their MIT license is in `plugins/harness/skills/LICENSE-mattpocock-skills`. The license of this repo is in `LICENSE`.
+Four skills are changed copies of the skills of Matt Pocock: `codebase-design` (which also holds his `improve-codebase-architecture`), `diagnosing-bugs`, `domain-modeling` and `grill-me`. Their MIT license is in `plugins/harness/skills/LICENSE-mattpocock-skills`. The license of this repo is in `LICENSE`.

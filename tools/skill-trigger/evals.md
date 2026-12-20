@@ -70,13 +70,13 @@ The neighbours come from the skill listing of the workspace on 2026-12-09:
 | "the billing migration is too big for one session; chart the decisions" | "plan it" | `plan` |
 | "take the next open decision of the map" | "research how the legacy system stores stops" | `researcher` agent |
 
-## improve-codebase-architecture
+## codebase-design
 
-| Must load `improve-codebase-architecture` | Near miss | Must load |
+| Must load `codebase-design` | Near miss | Must load |
 |---|---|---|
-| "where is the design weak in the cart module" | "design the interface of the checkout module" | `codebase-design` |
-| "review the architecture of the storefront" | "find bugs in this diff" | `/code-review` |
-| "scan the sync service against our code standards" | "clean up this diff" | `/simplify` |
+| "where is the design weak in the cart module" | "find bugs in this diff" | `/code-review` |
+| "design the interface of the checkout module" | "clean up this diff" | `/simplify` |
+| "scan the sync service against our code standards" | "map this repo" | `repo-map` |
 
 ## tidy
 
@@ -84,7 +84,7 @@ The neighbours come from the skill listing of the workspace on 2026-12-09:
 |---|---|---|
 | "tidy what you touched before you commit" | "clean up this diff" | `/simplify` |
 | "look for copies of the code you just added" | "find bugs in this diff" | `/code-review` |
-| "check that the change left no copied fields" | "scan the whole repo for weak design" | `improve-codebase-architecture` |
+| "check that the change left no copied fields" | "scan the whole repo for weak design" | `codebase-design` |
 
 ## change-report
 
