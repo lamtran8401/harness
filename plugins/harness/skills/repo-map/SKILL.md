@@ -15,6 +15,14 @@ The repo map tells an agent the structure before it writes code, so that the cod
 4. Keep it under about 40 lines. Name files and folders as code. Prefer "do not" for a rule that the agent tends to break.
 5. Show it to the owner, who can change any line.
 
+## The verify skill
+
+A repo map points to `.claude/skills/verify/SKILL.md` of the repo, which runs the app as a user does. A unit test can pass while the feature is broken, and this skill catches that.
+
+- When the repo has none, offer to write it with the owner. It holds how to start the app from a fresh clone, the test data, the steps of a user to drive, the end-to-end commands, and what counts as a pass. Its last line says: do not report success without these results.
+- Run it 3 times, and fix each flaky step. An engineer ignores a check that they do not trust.
+- Name its command in the Commands part of `ARCHITECTURE.md`.
+
 ## Update
 
 - A change that adds a module, a shared file or a package updates `ARCHITECTURE.md` in the same commit.

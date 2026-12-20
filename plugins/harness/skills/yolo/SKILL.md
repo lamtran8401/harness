@@ -11,7 +11,7 @@ Goal: the named work is done and checked, and the owner accepts the result. The 
 
 ## Scope
 
-The scope is the words of the owner and the files of the item, as `~/.claude/rules/harness/work-items.md` lists them for its size. When the work needs a part that the item lacks, write that part in the shape of `~/.claude/rules/harness/work-items.md`. Work with no item gets a new `works/in-progress/<slug>/` with an `intent.md`, as `CLAUDE.md` says. An item in `works/backlog/<id>/` moves to `works/in-progress/<id>/` first, as the rule `workflow` says. Write only the files of its size. When the work needs another file, change the size, record a guess, then write the file.
+The scope is the words of the owner and the files of the item, as `~/.claude/rules/harness/work-items.md` lists them for its size. When the work needs a part that the item lacks, write that part in the shape of `~/.claude/rules/harness/work-items.md`. Work with no item gets a new `works/in-progress/<slug>/` with an `intent.md`, and an item in `works/backlog/<id>/` moves to `works/in-progress/<id>/` first, as `~/.claude/rules/harness/work-items.md` says. Write only the files of its size. When the work needs another file, change the size, record a guess, then write the file.
 
 ## Record
 
@@ -30,7 +30,7 @@ A `yolo` run stops only for:
 - a question that blocks the work
 - a step that is hard to undo, or a high-impact guess
 - scope that grows past what the owner asked
-- a gate of the rule `workflow`, such as a commit, a push, or a path outside the workspace
+- an ask of the Safety part of the rule `workflow`, such as a commit, a push, or a path outside the workspace
 - the start of an app, a server, a container or a deploy
 
 At each other point, take the recommended answer, record it, and go on.

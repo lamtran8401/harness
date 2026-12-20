@@ -21,4 +21,6 @@
 
 ## Commands
 
-<Install, test, typecheck and lint commands of the repo.> The lint config sets a limit on the complexity of a function, such as 8, so that the lint and the verifier flag a long function.
+<Install, test, typecheck and lint commands of the repo, and the command of the `verify` skill.>
+
+The lint config enforces the mechanical rules of `code-style`. It sets no `any`, no ts comments and no `console`. A function has a complexity of 8, 40 lines, a depth of 2 and 3 parameters. It bans a nested ternary and an `else` after `return`, and it asks for type imports, named exports and no unused code.

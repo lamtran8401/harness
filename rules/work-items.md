@@ -4,6 +4,17 @@ paths:
 ---
 # Item files
 
+## Where an item lives
+
+- An item is one unit of work. Its folder moves from `works/backlog/<id>/` to `works/in-progress/<id>/` to `works/done/<id>/`.
+- The id is a short slug, such as `fix-statusline`. Take it from the owner's message, else from the item of this session; when neither names one, ask.
+- In `works/backlog/<id>/`, write only `intent.md`. Write the other records in `works/in-progress/<id>/`.
+- Take an item from the backlog only when the owner names it or asks for the next one. Then move its folder to `works/in-progress/` yourself, with `git mv` when the repo tracks it, and tell the owner. Only the owner moves an item to `works/done/`.
+- Work with no item gets a new `works/in-progress/<slug>/` with an `intent.md`.
+- A review page is an artifact made from the Markdown of an item. Make one only on request.
+
+## Files
+
 An item folder holds at most five Markdown files, and the size of the item decides which. The files are the memory of the item across sessions, not drafts for review. Each file holds the current state: when a part changes, replace it.
 
 ## Size and kind
@@ -135,7 +146,9 @@ Next step: <the next action, and what it waits for>.
 
 ## Review
 
-The review of the verifier: criteria and their state, findings with their tag, checks, and what it did not check.
+Round <n> · reviewed at <commit>
+
+The review of the verifier: criteria and their state, findings with their tag, checks, and what it did not check. A later round keeps the earlier findings with their state: fixed, open or dropped.
 ```
 
 ## map.md

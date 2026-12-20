@@ -36,7 +36,7 @@ Use these words exactly, so that a design talk stays clear:
 
 1. Scope: take the module, the area or the pain point that the owner names. Else read `git log --oneline` for the files that change often.
 2. Start a helper agent in a fresh context that only reads. It returns each shallow interface, each leaking seam, what is hard to test, and each concept that sends the reader across many small modules, each with its files.
-3. The helper also checks the files against the rules `code-style` and `security` in `~/.claude/rules/harness/code/`, and the Defects list of the rule `coding`. Group the breaks by rule, worst first, with a count, so that the owner sees the pattern. A break that many files share is a case for a lint rule or a shared helper.
+3. The helper also checks the files against the rules `code-style` and `security` in `~/.claude/rules/harness/code/`, and the Defects list of `~/.claude/harness/docs/review.md`. Group the breaks by rule, worst first, with a count, so that the owner sees the pattern. A break that many files share is a case for a lint rule or a shared helper.
 4. Write the result as `plan.md` of an architecture item, as `~/.claude/rules/harness/work-items.md` says. Put the standards scan first, then each deepening chance with its files, the change in plain words, its gain and its strength: strong, worth exploring or speculative. End with the chance to take first, and why.
 5. Ask the owner which chance to explore. Propose no interface before the owner picks. A chance that the owner rejects for a lasting reason gets a decision record, so that the next scan does not propose it again.
 

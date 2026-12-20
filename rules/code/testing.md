@@ -17,7 +17,7 @@ paths:
 ## A test must be able to fail
 
 - See a new test fail for the right reason before the code change. A test that passes before the change proves nothing: change it or delete it.
-- A test that checks only that something came back passes whatever the code does. So does a test that computes the expected value with the code's own formula. The Defects part of the rule `coding` names more asserts that prove nothing.
+- A test that checks only that something came back passes whatever the code does. So does a test that computes the expected value with the code's own formula. The Defects part of `~/.claude/harness/docs/review.md` names more asserts that prove nothing.
 - Never write a snapshot with `--update` before the code exists. Check the expected output by hand.
 
 ## A failing test
