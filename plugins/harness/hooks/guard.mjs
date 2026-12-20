@@ -12,11 +12,15 @@ const SECRET_NAMES = ['.npmrc']
 const PROTECTED_BRANCHES = ['main', 'master', 'develop']
 const AI_CREDIT = /(^|["'\n])\s*(co-authored-by:|generated with\b|🤖)|claude\.ai\/code/im
 const SETTINGS_FILE = /\.claude\/settings(\.local)?\.json/
-const GUARD_FILE = /(\.claude\/secret-paths\.txt|plugins\/harness\/hooks\/[^/\s"']+)$/
+const GUARD_FILE = /(\.claude\/guard\.yml|plugins\/harness\/hooks\/[^/\s"']+)$/
+// the same files anywhere in a script body, which names a path inside quotes or a call
+const GUARD_FILE_IN_SCRIPT = /\.claude\/guard\.yml|plugins\/harness\/hooks\//
+// a script body that can change a file; a script that only reads or runs the guard stays allowed
+const WRITES_IN_SCRIPT = /writeFile|appendFile|\.write\(|\bopen\([^)]*['"][wa+]|\bunlink|\brename|\b(rm|mv|cp|tee)\b|\bsed\s+-i|>/
 const SKIPPED_FOLDERS = new Set(['node_modules', '.git', 'dist', 'build', '.next', 'coverage'])
 const SEARCH_TOOLS = /^(grep|egrep|rg|ag|ack)$/
 const VALUE_OPTIONS = new Set(['-A', '-B', '-C', '-e', '-f', '-m', '-t', '-T', '-g', '-M', '-j', '-d', '--type', '--type-not', '--glob', '--max-depth'])
-const INTERPRETERS = /^(python3?|node|ruby|perl|sh|bash|zsh)$/
+const INTERPRETERS = /^(python3?|node|bun|ruby|perl|sh|bash|zsh)$/
 
 const valueOf = (input) => (typeof input === 'function' ? input() : input)
 
@@ -27,7 +31,9 @@ const expandPath = (path, home, cwd) => {
 
 const isEnvFile = (name) => /^\.env(\..+)?$/.test(name) && name !== '.env.example'
 
-const secretRoots = (secretPaths, home) => [...SECRET_DIRS_IN_HOME.map((dir) => join(home, dir)), ...secretPaths]
+const builtInRoots = (home) => SECRET_DIRS_IN_HOME.map((dir) => join(home, dir))
+
+const secretRoots = (secretPaths, home) => [...builtInRoots(home), ...secretPaths]
 
 // a root is a path, a folder that ends with /, a file name that counts in any folder, or a pattern (RegExp)
 const isInside = (path, root) => {
@@ -79,28 +85,24 @@ const globSource = (glob) => {
   return source
 }
 
-// one line of secret-paths.txt: re:<regex>, a glob, a path, a folder that ends with /, or a file name
-const parseSecretLine = (line, number, projectDir, home) => {
-  if (line.startsWith('re:')) {
-    try {
-      return new RegExp(line.slice(3))
-    } catch (error) {
-      throw new Error(`secret-paths.txt line ${number}: invalid regex (${error.message})`)
-    }
-  }
-  if (/[*?]/.test(line)) {
-    const anchored = line.includes('/') ? `^${globSource(expandPath(line, home, projectDir))}` : `(?:^|/)${globSource(line)}`
-    return new RegExp(`${anchored}(?:/.*)?$`)
-  }
-  return line.includes('/') ? `${expandPath(line, home, projectDir)}${line.endsWith('/') ? '/' : ''}` : line
+// one entry of guard.yml, as in .gitignore: a name with no / counts in any folder, an entry with a / counts from the
+// workspace root or from ~/, and *, ** and ? are globs. Each entry also covers what lies below it.
+const toRoot = (entry, projectDir, home) => {
+  const bare = entry.replace(/\/+$/, '')
+  if (!bare.includes('/')) return new RegExp(`(?:^|/)${globSource(bare)}(?:/.*)?$`)
+  const path = expandPath(bare, home, projectDir)
+  return /[*?]/.test(bare) ? new RegExp(`^${globSource(path)}(?:/.*)?$`) : `${path}/`
 }
 
-export const parseSecretPaths = (text, projectDir, home) =>
-  text
-    .split('\n')
-    .map((line, index) => ({ line: line.trim(), number: index + 1 }))
-    .filter(({ line }) => line && !line.startsWith('#'))
-    .map(({ line, number }) => parseSecretLine(line, number, projectDir, home))
+// guard.yml is a list of entries; an empty file or a file of comments blocks nothing more
+export const parseGuardList = (list, projectDir, home) => {
+  if (list === null) return []
+  if (!Array.isArray(list)) throw new Error('guard.yml: the file must be a list, one entry on each line that starts with "- "')
+  return list.map((entry, index) => {
+    if (typeof entry !== 'string' || !entry.trim()) throw new Error(`guard.yml: entry ${index + 1} must be a text that is not empty`)
+    return toRoot(entry.trim(), projectDir, home)
+  })
+}
 
 // cuts the body of each heredoc out of the command, so a script that only mentions a path does not count as a use of it
 const splitHeredocs = (command) => {
@@ -157,17 +159,18 @@ const subfolderReason = (folder) => `it searches ${folder}, which holds a secret
 
 const checkSecrets = ({ toolName, toolInput, secretPaths, home, cwd }, segments) => {
   const roots = secretRoots(secretPaths, home)
+  const isSecret = (path) => isSecretPath(path, roots)
   if (['Read', 'Edit', 'Write', 'NotebookEdit'].includes(toolName) && filePathOf(toolInput)) {
-    return isSecretPath(expandPath(filePathOf(toolInput), home, cwd), roots) ? 'it reads or writes a secret file' : null
+    return isSecret(expandPath(filePathOf(toolInput), home, cwd)) ? 'it reads or writes a secret file' : null
   }
   if (toolName === 'Grep') {
     const folder = expandPath(toolInput.path ?? cwd, home, cwd)
-    if (isSecretPath(folder, roots)) return 'it searches a secret file'
+    if (isSecret(folder)) return 'it searches a secret file'
     return holdsListedSecret(folder, roots) || holdsPatternSecret(folder, roots) ? subfolderReason(folder) : null
   }
   if (toolName !== 'Bash') return null
   for (const words of segments.map(wordsOf)) {
-    if (pathWords(words).some((word) => isSecretPath(expandPath(word, home, cwd), roots))) return 'the command names a secret file'
+    if (pathWords(words).some((word) => isSecret(expandPath(word, home, cwd)))) return 'the command names a secret file'
     const start = words.findIndex((word) => SEARCH_TOOLS.test(word))
     if (start < 0 || !isRecursiveSearch(words.slice(start))) continue
     const search = words.slice(start)
@@ -232,20 +235,20 @@ const writesTo = (outside, target) => {
   return new RegExp(`(>{1,2}|\\btee\\b(\\s+-a)?)\\s*${path}|\\bsed\\s+-i[^\\n;&|]*${path}|\\b(mv|cp|rm)\\b[^\\n;&|]*${path}`).test(outside)
 }
 
-const runsScriptOn = (outside, bodies, target) =>
-  bodies.some((body) => target.test(body)) && segmentsOf(outside).some((segment) => INTERPRETERS.test(wordsOf(segment)[0] ?? '') && segment.includes('<<'))
+const runsScriptOn = (outside, bodies, matches) =>
+  bodies.some(matches) && segmentsOf(outside).some((segment) => INTERPRETERS.test(wordsOf(segment)[0] ?? '') && segment.includes('<<'))
 
 const checkSettings = ({ toolName, toolInput }, outside, bodies) => {
   const reason = 'only the owner edits the Claude settings'
   if (['Edit', 'Write', 'NotebookEdit'].includes(toolName)) return SETTINGS_FILE.test(filePathOf(toolInput) ?? '') ? reason : null
   if (toolName !== 'Bash') return null
-  return writesTo(outside, SETTINGS_FILE) || runsScriptOn(outside, bodies, SETTINGS_FILE) ? reason : null
+  return writesTo(outside, SETTINGS_FILE) || runsScriptOn(outside, bodies, (body) => SETTINGS_FILE.test(body)) ? reason : null
 }
 
-const checkGuardFiles = ({ toolName, toolInput, lastUserText }, outside) => {
+const checkGuardFiles = ({ toolName, toolInput, lastUserText }, outside, bodies) => {
   const editsGuard = ['Edit', 'Write', 'NotebookEdit'].includes(toolName)
     ? GUARD_FILE.test(filePathOf(toolInput) ?? '')
-    : toolName === 'Bash' && writesTo(outside, GUARD_FILE)
+    : toolName === 'Bash' && (writesTo(outside, GUARD_FILE) || runsScriptOn(outside, bodies, (body) => GUARD_FILE_IN_SCRIPT.test(body) && WRITES_IN_SCRIPT.test(body)))
   if (!editsGuard) return null
   return /\bguard\b/i.test(valueOf(lastUserText)) ? null : 'an edit of the guard or of the secret list needs the word "guard" in the last owner message'
 }
@@ -265,14 +268,25 @@ export const checkToolCall = (call) => {
     (command && checkGit(segments, call.currentBranch)) ||
     (command && checkAiCredit(command, segmentsOf(command), call.cwd)) ||
     checkSettings(call, outside, bodies) ||
-    checkGuardFiles(call, outside) ||
+    checkGuardFiles(call, outside, bodies) ||
     (call.toolName === 'Skill' && checkYolo(call))
   return reason || null
 }
 
-const readSecretPaths = (projectDir, home) => {
-  const file = join(projectDir, '.claude', 'secret-paths.txt')
-  return existsSync(file) ? parseSecretPaths(readFileSync(file, 'utf8'), projectDir, home) : []
+// guard.yml needs the YAML parser of bun; with no parser the guard throws, and main blocks the call
+const readGuardList = (projectDir, home) => {
+  const file = join(projectDir, '.claude', 'guard.yml')
+  if (!existsSync(file)) return []
+  const yaml = globalThis.Bun?.YAML
+  if (!yaml) throw new Error('.claude/guard.yml needs bun 1.5 or later (Bun.YAML) to read it')
+  const text = readFileSync(file, 'utf8')
+  let list
+  try {
+    list = yaml.parse(text)
+  } catch (error) {
+    throw new Error(`guard.yml: not valid YAML (${error instanceof Error ? error.message : error})`, { cause: error })
+  }
+  return parseGuardList(list, projectDir, home)
 }
 
 const parseLine = (line) => {
@@ -288,7 +302,8 @@ const textOf = (content) =>
 
 const isOwnerText = (entry) => entry?.type === 'user' && entry.message?.role === 'user' && !entry.isMeta
 
-const isSystemText = (text) => /^\s*<(task-notification|system-reminder|local-command)/.test(text)
+// the output of a ! command is no message of the owner
+const isSystemText = (text) => /^\s*<(task-notification|system-reminder|local-command|bash-input|bash-stdout|bash-stderr)/.test(text)
 
 const readLastUserText = (transcriptPath) => {
   if (!transcriptPath || !existsSync(transcriptPath)) return ''
@@ -316,12 +331,13 @@ const main = (stdin) => {
     const input = JSON.parse(stdin)
     const home = homedir()
     const cwd = input.cwd ?? process.cwd()
+    const guardList = readGuardList(process.env.CLAUDE_PROJECT_DIR ?? cwd, home)
     const reason = checkToolCall({
       toolName: input.tool_name,
       toolInput: input.tool_input ?? {},
       lastUserText: () => readLastUserText(input.transcript_path),
       currentBranch: () => readCurrentBranch(cwd),
-      secretPaths: readSecretPaths(process.env.CLAUDE_PROJECT_DIR ?? cwd, home),
+      secretPaths: guardList,
       home,
       cwd,
     })

@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { checkToolCall, parseSecretPaths } from './guard.mjs'
+import { checkToolCall, parseGuardList } from './guard.mjs'
 
 const home = '/home/owner'
 const cwd = '/work/space'
@@ -28,22 +28,6 @@ test('blocks a shell command that reads a key or a listed secret', () => {
   assert.match(bash('cat ~/.ssh/id_ed25519'), /secret/)
   assert.match(bash('head -3 docs/secrets/db.md'), /secret/)
   assert.equal(bash('cat docs/adr/0001.md'), null)
-})
-
-test('blocks each file that a glob or a regex line of the secret list matches, and no other', () => {
-  const list = parseSecretPaths(['# comment', '**/*.pem', 'config/*.secret', 'tokens-?.json', 're:vault-\\d+\\.txt$'].join('\n'), cwd, home)
-  const read = (file_path) => checkToolCall({ toolName: 'Read', toolInput: { file_path }, lastUserText: '', secretPaths: list, home, cwd, currentBranch: 'x' })
-  for (const secret of ['/work/space/a/b/key.pem', '/work/space/config/db.secret', '/work/space/deep/tokens-1.json', '/work/space/x/vault-42.txt']) {
-    assert.match(read(secret), /secret/, secret)
-  }
-  for (const other of ['/work/space/a/key.pub', '/work/space/other/db.secret', '/work/space/tokens-12.json', '/work/space/vault-x.txt']) {
-    assert.equal(read(other), null, other)
-  }
-  assert.match(checkToolCall({ toolName: 'Bash', toolInput: { command: 'cat certs/server.pem' }, secretPaths: list, home, cwd, currentBranch: 'x' }), /secret/)
-})
-
-test('a line of the secret list that is not a valid regex stops the guard and names the line', () => {
-  assert.throws(() => parseSecretPaths('docs/\nre:(open', cwd, home), /line 2: invalid regex/)
 })
 
 test('blocks a recursive search of a folder that holds a secret, and allows one of another folder', () => {
@@ -109,7 +93,9 @@ test('blocks a recursive grep of a folder that holds an env file', () => {
 })
 
 test('blocks an edit of the guard or of the secret list unless the owner says guard', () => {
-  assert.match(check('Edit', { file_path: '/work/space/.claude/secret-paths.txt' }, 'fix the list'), /guard/)
+  assert.match(check('Write', { file_path: '/work/space/.claude/guard.yml' }, 'add a secret'), /guard/)
+  assert.match(bash('bun - <<EOF\nrequire("fs").writeFileSync(".claude/guard.yml", "")\nEOF'), /guard/)
+  assert.equal(bash('node <<EOF\nconsole.log(require("fs").readFileSync("plugins/harness/hooks/guard.mjs", "utf8").length)\nEOF'), null)
   assert.match(check('Write', { file_path: '/h/harness/plugins/harness/hooks/guard.mjs' }, 'tidy up'), /guard/)
   assert.equal(check('Edit', { file_path: '/h/harness/plugins/harness/hooks/guard.mjs' }, 'fix the guard false block'), null)
 })
@@ -127,15 +113,43 @@ test('blocks the call when the guard itself fails', () => {
   assert.match(run.stderr, /guard failed/)
 })
 
-test('the wrapper blocks the call when it finds no node', () => {
+test('the wrapper blocks the call when it finds no bun', () => {
   const run = spawnSync('/bin/sh', [join(import.meta.dirname, 'run-guard.sh')], { input: '{}', encoding: 'utf8', env: { HOME: '/nonexistent', PATH: '/nonexistent' } })
   assert.equal(run.status, 2)
-  assert.match(run.stderr, /needs node/)
+  assert.match(run.stderr, /needs bun/)
 })
 
-test('the wrapper runs the guard with the node that it finds', () => {
-  const input = JSON.stringify({ tool_name: 'Read', tool_input: { file_path: `${process.env.HOME}/.ssh/id_rsa` }, cwd: '/tmp' })
-  const run = spawnSync('/bin/sh', [join(import.meta.dirname, 'run-guard.sh')], { input, encoding: 'utf8', env: { ...process.env, PATH: `${join(process.execPath, '..')}:/usr/bin:/bin` } })
-  assert.equal(run.status, 2)
-  assert.match(run.stderr, /secret file/)
+const hasBun = spawnSync('sh', ['-c', `. '${join(import.meta.dirname, 'find-runtime.sh')}' && find_bun`]).status === 0
+
+const readWith = (secretPaths, file_path) => checkToolCall({ toolName: 'Read', toolInput: { file_path }, lastUserText: '', secretPaths, home, cwd, currentBranch: 'x' })
+
+test('blocks each entry of guard.yml as .gitignore does, with what lies below it', () => {
+  const list = parseGuardList(['config/prod', 'secrets', '*.pem', 'certs/**/*.key', '~/.config/tool/'], cwd, home)
+  const blocked = ['/work/space/config/prod/db.yml', '/work/space/app/secrets/a.txt', '/work/space/a/b/c.pem', '/work/space/certs/x/y.key', '/home/owner/.config/tool/t.json']
+  for (const secret of blocked) assert.match(readWith(list, secret), /secret/, secret)
+  for (const other of ['/work/space/config/dev/db.yml', '/work/space/app/secrets.md', '/work/space/other/y.key']) assert.equal(readWith(list, other), null, other)
+})
+
+test('guard.yml that is not a list of texts stops the guard and names the entry', () => {
+  assert.deepEqual(parseGuardList(null, cwd, home), [])
+  assert.throws(() => parseGuardList({ block: ['a'] }, cwd, home), /must be a list/)
+  assert.throws(() => parseGuardList(['ok', 7], cwd, home), /entry 2 must be a text/)
+})
+
+test('the guard on bun reads guard.yml of the workspace, and blocks each call when the file is wrong', () => {
+  assert.ok(hasBun, 'install bun: the guard runs on bun')
+  const dir = mkdtempSync(join(tmpdir(), 'guard-'))
+  mkdirSync(join(dir, '.claude'))
+  const run = (file_path) => {
+    const input = JSON.stringify({ tool_name: 'Read', tool_input: { file_path }, cwd: dir })
+    return spawnSync('/bin/sh', [join(import.meta.dirname, 'run-guard.sh')], { input, encoding: 'utf8', env: { HOME: process.env.HOME, PATH: '/usr/bin:/bin', CLAUDE_PROJECT_DIR: dir } })
+  }
+  writeFileSync(join(dir, '.claude', 'guard.yml'), "# secrets\n- '*.pem'\n")
+  assert.equal(run(join(dir, 'certs', 'server.pem')).status, 2)
+  assert.equal(run(join(dir, 'certs', 'server.crt')).status, 0)
+  writeFileSync(join(dir, '.claude', 'guard.yml'), 'block:\n  - x\n')
+  const wrong = run(join(dir, 'README.md'))
+  assert.equal(wrong.status, 2)
+  assert.match(wrong.stderr, /must be a list/)
+  rmSync(dir, { recursive: true })
 })

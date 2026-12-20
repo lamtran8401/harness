@@ -18,11 +18,11 @@ A workspace keeps only its own facts: its `CLAUDE.md`, its own rules and the ski
 
 ## Guards
 
-The hook blocks each of these calls and tells the model to ask the owner. The hook starts through `plugins/harness/hooks/run-guard.sh`, which finds node in `PATH`, nvm, fnm or volta. When it finds none, it blocks every call:
+The hook blocks each of these calls and tells the model to ask the owner. The hook starts through `plugins/harness/hooks/run-guard.sh`, which runs the guard on bun 1.5 or later, found in `PATH`, `~/.bun`, `/usr/local/bin`, `/opt/homebrew/bin` or `/usr/bin`. Bun parses `.claude/guard.yml`. When it finds no bun, it blocks every call:
 
 | Guard | Blocks |
 |---|---|
-| Secrets | A read, an edit or a shell command on an env file, `.npmrc`, `~/.ssh`, `~/.aws`, `~/.config/gh`, or an entry of `.claude/secret-paths.txt` of the workspace. A recursive search of a folder that holds one |
+| Secrets | A read, an edit or a shell command on an env file, `.npmrc`, `~/.ssh`, `~/.aws`, `~/.config/gh`, or an entry of `.claude/guard.yml` of the workspace. A recursive search of a folder that holds one |
 | Destructive git | A force push, a push to `main`, `master` or `develop`, `reset --hard`, `clean -f` and `branch -D` |
 | AI credit | A commit or a `gh` pull request command whose message holds `Co-Authored-By`, "Generated with" or a session link |
 | Settings | An edit of `.claude/settings.json` or `.claude/settings.local.json` |
@@ -32,7 +32,7 @@ A command that the owner runs with `!` does not pass through a hook. A plugin ca
 
 ## Install
 
-Works on macOS, Linux and WSL. The folder can sit anywhere. It needs `claude` and `node`. The status line also needs `jq` and `perl`.
+Works on macOS, Linux and WSL. The folder can sit anywhere. It needs `claude`, `node` and `bun`: the guard runs on bun. The status line also needs `jq` and `perl`.
 
 Run `./install.sh`. On a terminal it shows a menu. Each command also runs on its own:
 
@@ -84,7 +84,7 @@ The skills and the rules expect this shape. Run `tools/scaffold.sh [folder]` to 
 | `docs/references/` | Research of the workspace |
 | `docs/adr/`, `docs/glossary.md` | Decision records and the glossary |
 | `.claude/rules/` | The rules of the workspace only, such as its branch names |
-| `.claude/secret-paths.txt` | One secret on each line, which the guard blocks for the tools Read, Edit, Write and Grep and for a shell command. A line is a path from the workspace or from `~/`, a folder that ends with `/`, a file name, a glob such as `**/*.pem`, or a regex after `re:` that tests the full path |
+| `.claude/guard.yml` | A list of the paths that the guard blocks for Read, Edit, Write, Grep and a shell command. Each entry takes the form of `.gitignore`. A file that is not a list of texts blocks each call. `tools/scaffold.sh` writes it |
 | `.claude/settings.json` | The rules of the stack of this workspace. See the part Settings |
 | `.claude/skills/` | The skills that know the workspace, such as `pr` |
 

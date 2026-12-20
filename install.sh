@@ -70,7 +70,7 @@ state_add() { # adds a value to a key that can repeat
 
 # ---------- tools ----------
 
-. "$HARNESS/plugins/harness/hooks/find-node.sh"
+. "$HARNESS/plugins/harness/hooks/find-runtime.sh"
 
 link_points_to() { [ -L "$1" ] && [ "$(readlink "$1")" = "$2" ]; }
 
@@ -99,7 +99,9 @@ install_jq() {
 preflight() {
   head_ "Check the tools"
   command -v claude >/dev/null 2>&1 && ok "claude: $(command -v claude)" || { bad "claude is not in PATH; install Claude Code first"; return 1; }
-  if NODE=$(find_node); then ok "node: $NODE"; else bad "node not found (checked PATH, nvm, fnm, volta); the guard and the settings merge need it"; return 1; fi
+  if NODE=$(find_node); then ok "node: $NODE"; else bad "node not found (checked PATH, nvm, fnm, volta); the settings merge and the tools need it"; return 1; fi
+  if ! BUN=$(find_bun); then bad "bun not found (checked PATH, ~/.bun, /usr/local/bin, /opt/homebrew/bin, /usr/bin); the guard runs on bun and blocks each tool call without it. Install it from https://bun.sh"; return 1; fi
+  if "$BUN" -e 'process.exit(globalThis.Bun?.YAML ? 0 : 1)' 2>/dev/null; then ok "bun: $BUN"; else bad "bun at $BUN has no Bun.YAML; the guard needs bun 1.5 or later. Run: bun upgrade"; return 1; fi
   command -v git >/dev/null 2>&1 && ok "git" || warn "git not found; update needs it"
   command -v perl >/dev/null 2>&1 && ok "perl" || warn "perl not found; the status line needs it to measure its width"
   if command -v jq >/dev/null 2>&1; then ok "jq"
@@ -223,6 +225,8 @@ do_status() {
   check "claude in PATH" command -v claude
   NODE=$(find_node) || NODE=""
   check "node found (${NODE:-none})" test -n "$NODE"
+  BUN=$(find_bun) || BUN=""
+  check "bun found for the guard (${BUN:-none})" test -n "$BUN"
   check "jq in PATH (status line)" command -v jq
   check "perl in PATH (status line)" command -v perl
   check "marketplace '$MARKETPLACE' points to this folder" marketplace_is_here "$MARKETPLACE"

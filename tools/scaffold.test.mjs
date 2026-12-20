@@ -16,7 +16,7 @@ test('creates the folders and the files of a workspace, and no CLAUDE.md', () =>
     assert.ok(existsSync(join(folder, path, '.gitkeep')), path)
   }
   assert.equal(existsSync(join(folder, 'CLAUDE.md')), false)
-  assert.ok(existsSync(join(folder, '.claude', 'secret-paths.txt')))
+  assert.match(readFileSync(join(folder, '.claude', 'guard.yml'), 'utf8'), /^# - config\/prod\/$/m)
   assert.match(readFileSync(join(folder, '.gitignore'), 'utf8'), /^\/projects\/\*$/m)
 })
 
@@ -35,9 +35,9 @@ test('keeps each file that the owner edited, and a second run adds nothing', () 
   writeFileSync(join(folder, '.gitignore'), 'node_modules/\n')
   scaffold(folder)
   assert.match(readFileSync(join(folder, '.gitignore'), 'utf8'), /^node_modules\/\n/)
-  for (const file of ['secret-paths.txt', 'settings.json']) writeFileSync(join(folder, '.claude', file), 'mine')
+  for (const file of ['guard.yml', 'settings.json']) writeFileSync(join(folder, '.claude', file), 'mine')
   assert.match(scaffold(folder).stdout, /Done: 0 added/)
-  for (const file of ['secret-paths.txt', 'settings.json']) assert.equal(readFileSync(join(folder, '.claude', file), 'utf8'), 'mine')
+  for (const file of ['guard.yml', 'settings.json']) assert.equal(readFileSync(join(folder, '.claude', file), 'utf8'), 'mine')
 })
 
 test('a dry run changes nothing', () => {

@@ -2,7 +2,7 @@
 
 ## Safety
 
-- Never read, edit or search a secret: an env file but `.env.example`, `.npmrc`, `~/.ssh`, `~/.aws`, `~/.config/gh`, or an entry of `.claude/secret-paths.txt`. Search a subfolder that holds none.
+- Never read, edit or search a secret: an env file but `.env.example`, `.npmrc`, `~/.ssh`, `~/.aws`, `~/.config/gh`, or an entry of `.claude/guard.yml`. Search a subfolder that holds none.
 - Never edit `.claude/settings*.json`. Give the owner the `!` command that makes the change.
 - Commit and push only when the owner asks. Never force a push, reset hard or clean a repo.
 - The guard hook blocks each of these. Never work around a block: ask the owner, who can run the command with `!`.

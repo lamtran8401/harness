@@ -15,7 +15,7 @@ for arg in "$@"; do
 done
 ROOT=$(cd "${ROOT:-.}" 2>/dev/null && pwd) || { echo "folder not found" >&2; exit 2; }
 HARNESS=$(cd "$(dirname "$0")/.." && pwd)
-. "$HARNESS/plugins/harness/hooks/find-node.sh"
+. "$HARNESS/plugins/harness/hooks/find-runtime.sh"
 
 created=0
 kept=0
@@ -52,16 +52,18 @@ keep_dir docs/references
 keep_dir docs/adr
 keep_dir .claude/rules
 
-make_file .claude/secret-paths.txt <<'EOF'
-# One secret on each line. The harness guard blocks a read, an edit or a search of each one.
-# A line is one of these:
-#   a path from the workspace or from ~/   config/prod.yml, ~/.config/my-tool/
-#   a folder that ends with /              docs/secrets/
-#   a file name, in any folder             service-account.json
-#   a glob: * in one name, ** across folders, ? one character   **/*.pem, certs/*.key
-#   a regex on the full path, after re:    re:vault-\d+\.txt$
-# A line that starts with # is a comment. A regex that does not compile stops the guard, and the message names the line.
+make_file .claude/guard.yml <<'EOF'
+# Paths that the harness guard blocks in this workspace: a read, an edit, a search or a shell command.
+# Each line is an entry as in .gitignore. A name counts in any folder. A path with / counts from the workspace root,
+# or from ~/ when it starts with ~/; a path that starts with / is absolute. *, ** and ? are globs.
+# An entry covers what lies below it. The guard always blocks .env and .env.* (but .env.example), .npmrc,
+# ~/.ssh, ~/.aws and ~/.config/gh. It runs on bun, and a file that is not a list of texts blocks each call.
+# - config/prod/
+# - service-account.json
+# - '*.pem'
 EOF
+
+find_bun >/dev/null || note "!" "bun not found: the harness guard needs bun and blocks each tool call without it"
 
 # The settings file of the workspace holds every permission rule. The status line and the env values live in the user
 # file, which `install.sh install` fills. Claude Code reads this file when a session starts in this folder.
