@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { checkToolCall } from './guard.mjs'
+import { checkToolCall, parseSecretPaths } from './guard.mjs'
 
 const home = '/home/owner'
 const cwd = '/work/space'
@@ -28,6 +28,22 @@ test('blocks a shell command that reads a key or a listed secret', () => {
   assert.match(bash('cat ~/.ssh/id_ed25519'), /secret/)
   assert.match(bash('head -3 docs/secrets/db.md'), /secret/)
   assert.equal(bash('cat docs/adr/0001.md'), null)
+})
+
+test('blocks each file that a glob or a regex line of the secret list matches, and no other', () => {
+  const list = parseSecretPaths(['# comment', '**/*.pem', 'config/*.secret', 'tokens-?.json', 're:vault-\\d+\\.txt$'].join('\n'), cwd, home)
+  const read = (file_path) => checkToolCall({ toolName: 'Read', toolInput: { file_path }, lastUserText: '', secretPaths: list, home, cwd, currentBranch: 'x' })
+  for (const secret of ['/work/space/a/b/key.pem', '/work/space/config/db.secret', '/work/space/deep/tokens-1.json', '/work/space/x/vault-42.txt']) {
+    assert.match(read(secret), /secret/, secret)
+  }
+  for (const other of ['/work/space/a/key.pub', '/work/space/other/db.secret', '/work/space/tokens-12.json', '/work/space/vault-x.txt']) {
+    assert.equal(read(other), null, other)
+  }
+  assert.match(checkToolCall({ toolName: 'Bash', toolInput: { command: 'cat certs/server.pem' }, secretPaths: list, home, cwd, currentBranch: 'x' }), /secret/)
+})
+
+test('a line of the secret list that is not a valid regex stops the guard and names the line', () => {
+  assert.throws(() => parseSecretPaths('docs/\nre:(open', cwd, home), /line 2: invalid regex/)
 })
 
 test('blocks a recursive search of a folder that holds a secret, and allows one of another folder', () => {

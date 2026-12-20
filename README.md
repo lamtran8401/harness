@@ -84,7 +84,7 @@ The skills and the rules expect this shape. Run `tools/scaffold.sh [folder]` to 
 | `docs/references/` | Research of the workspace |
 | `docs/adr/`, `docs/glossary.md` | Decision records and the glossary |
 | `.claude/rules/` | The rules of the workspace only, such as its branch names |
-| `.claude/secret-paths.txt` | One secret on each line. A line is a path from the workspace or from `~/`, a folder that ends with `/`, or a file name |
+| `.claude/secret-paths.txt` | One secret on each line, which the guard blocks for the tools Read, Edit, Write and Grep and for a shell command. A line is a path from the workspace or from `~/`, a folder that ends with `/`, a file name, a glob such as `**/*.pem`, or a regex after `re:` that tests the full path |
 | `.claude/settings.json` | The rules of the stack of this workspace. See the part Settings |
 | `.claude/skills/` | The skills that know the workspace, such as `pr` |
 

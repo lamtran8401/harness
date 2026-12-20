@@ -54,11 +54,13 @@ keep_dir .claude/rules
 
 make_file .claude/secret-paths.txt <<'EOF'
 # One secret on each line. The harness guard blocks a read, an edit or a search of each one.
-# A line is a path from the workspace or from ~/, a folder that ends with /, or a file name.
-# Examples:
-#   docs/secrets/
-#   ~/.config/my-tool/
-#   service-account.json
+# A line is one of these:
+#   a path from the workspace or from ~/   config/prod.yml, ~/.config/my-tool/
+#   a folder that ends with /              docs/secrets/
+#   a file name, in any folder             service-account.json
+#   a glob: * in one name, ** across folders, ? one character   **/*.pem, certs/*.key
+#   a regex on the full path, after re:    re:vault-\d+\.txt$
+# A line that starts with # is a comment. A regex that does not compile stops the guard, and the message names the line.
 EOF
 
 # The settings file of the workspace holds every permission rule. The status line and the env values live in the user

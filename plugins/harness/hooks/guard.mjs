@@ -29,26 +29,78 @@ const isEnvFile = (name) => /^\.env(\..+)?$/.test(name) && name !== '.env.exampl
 
 const secretRoots = (secretPaths, home) => [...SECRET_DIRS_IN_HOME.map((dir) => join(home, dir)), ...secretPaths]
 
-// an entry with no slash is a file name that counts in any folder
+// a root is a path, a folder that ends with /, a file name that counts in any folder, or a pattern (RegExp)
 const isInside = (path, root) => {
+  if (root instanceof RegExp) return root.test(path)
   if (!root.includes('/')) return basename(path) === root
   return root.endsWith('/') ? `${path}/`.startsWith(root) : path === root
 }
 
 const isSecretPath = (path, roots) => isEnvFile(basename(path)) || SECRET_NAMES.includes(basename(path)) || roots.some((root) => isInside(path, root))
 
-const holdsListedSecret = (folder, roots) => roots.some((root) => root.includes('/') && root.startsWith(`${folder.replace(/\/$/, '')}/`))
+const holdsListedSecret = (folder, roots) =>
+  roots.some((root) => typeof root === 'string' && root.includes('/') && root.startsWith(`${folder.replace(/\/$/, '')}/`))
 
-const hasEnvFile = (folder, depth = 4) => {
+const hasFileWhere = (folder, matches, depth = 4) => {
   if (depth < 0 || !existsSync(folder)) return false
   try {
     return readdirSync(folder, { withFileTypes: true }).some((entry) =>
-      entry.isDirectory() ? !SKIPPED_FOLDERS.has(entry.name) && hasEnvFile(join(folder, entry.name), depth - 1) : isEnvFile(entry.name),
+      entry.isDirectory() ? !SKIPPED_FOLDERS.has(entry.name) && hasFileWhere(join(folder, entry.name), matches, depth - 1) : matches(join(folder, entry.name), entry.name),
     )
   } catch {
     return false
   }
 }
+
+const hasEnvFile = (folder) => hasFileWhere(folder, (_path, name) => isEnvFile(name))
+
+// a pattern can match a file below the folder, so look at the files that the folder holds
+const holdsPatternSecret = (folder, roots) => {
+  const patterns = roots.filter((root) => root instanceof RegExp)
+  return patterns.length > 0 && hasFileWhere(folder, (path) => patterns.some((pattern) => pattern.test(path)))
+}
+
+const escapeRegExp = (text) => text.replace(/[.+^${}()|[\]\\]/g, '\\$&')
+
+// * matches inside one folder name, ** matches across folders, ? matches one character
+const globSource = (glob) => {
+  let source = ''
+  for (let index = 0; index < glob.length; index += 1) {
+    if (glob.startsWith('**/', index)) {
+      source += '(?:.*/)?'
+      index += 2
+    } else if (glob.startsWith('**', index)) {
+      source += '.*'
+      index += 1
+    } else if (glob[index] === '*') source += '[^/]*'
+    else if (glob[index] === '?') source += '[^/]'
+    else source += escapeRegExp(glob[index])
+  }
+  return source
+}
+
+// one line of secret-paths.txt: re:<regex>, a glob, a path, a folder that ends with /, or a file name
+const parseSecretLine = (line, number, projectDir, home) => {
+  if (line.startsWith('re:')) {
+    try {
+      return new RegExp(line.slice(3))
+    } catch (error) {
+      throw new Error(`secret-paths.txt line ${number}: invalid regex (${error.message})`)
+    }
+  }
+  if (/[*?]/.test(line)) {
+    const anchored = line.includes('/') ? `^${globSource(expandPath(line, home, projectDir))}` : `(?:^|/)${globSource(line)}`
+    return new RegExp(`${anchored}(?:/.*)?$`)
+  }
+  return line.includes('/') ? `${expandPath(line, home, projectDir)}${line.endsWith('/') ? '/' : ''}` : line
+}
+
+export const parseSecretPaths = (text, projectDir, home) =>
+  text
+    .split('\n')
+    .map((line, index) => ({ line: line.trim(), number: index + 1 }))
+    .filter(({ line }) => line && !line.startsWith('#'))
+    .map(({ line, number }) => parseSecretLine(line, number, projectDir, home))
 
 // cuts the body of each heredoc out of the command, so a script that only mentions a path does not count as a use of it
 const splitHeredocs = (command) => {
@@ -111,7 +163,7 @@ const checkSecrets = ({ toolName, toolInput, secretPaths, home, cwd }, segments)
   if (toolName === 'Grep') {
     const folder = expandPath(toolInput.path ?? cwd, home, cwd)
     if (isSecretPath(folder, roots)) return 'it searches a secret file'
-    return holdsListedSecret(folder, roots) ? subfolderReason(folder) : null
+    return holdsListedSecret(folder, roots) || holdsPatternSecret(folder, roots) ? subfolderReason(folder) : null
   }
   if (toolName !== 'Bash') return null
   for (const words of segments.map(wordsOf)) {
@@ -120,7 +172,7 @@ const checkSecrets = ({ toolName, toolInput, secretPaths, home, cwd }, segments)
     if (start < 0 || !isRecursiveSearch(words.slice(start))) continue
     const search = words.slice(start)
     const folder = searchedFolders(search, home, cwd).find(
-      (path) => holdsListedSecret(path, roots) || (readsHiddenFiles(search) && hasEnvFile(path)),
+      (path) => holdsListedSecret(path, roots) || holdsPatternSecret(path, roots) || (readsHiddenFiles(search) && hasEnvFile(path)),
     )
     if (folder) return subfolderReason(folder)
   }
@@ -220,12 +272,7 @@ export const checkToolCall = (call) => {
 
 const readSecretPaths = (projectDir, home) => {
   const file = join(projectDir, '.claude', 'secret-paths.txt')
-  if (!existsSync(file)) return []
-  return readFileSync(file, 'utf8')
-    .split('\n')
-    .map((line) => line.trim())
-    .filter((line) => line && !line.startsWith('#'))
-    .map((line) => (line.includes('/') ? `${expandPath(line, home, projectDir)}${line.endsWith('/') ? '/' : ''}` : line))
+  return existsSync(file) ? parseSecretPaths(readFileSync(file, 'utf8'), projectDir, home) : []
 }
 
 const parseLine = (line) => {
