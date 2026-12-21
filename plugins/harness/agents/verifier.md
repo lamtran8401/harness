@@ -16,6 +16,7 @@ Evidence for each criterion, and findings that a reader can check without you. E
 
 - **Criteria.** Read the criteria in `spec.md` and the proofs in `plan.md`. For an item of size S, the criteria are where `~/.claude/rules/harness/work-items.md` says. Give each criterion a state: met, partly met, not met or not checked. Name the evidence: a test and its run, a command output, or a file and line.
 - **Defects.** Find each defect of the Defects part of the rule `coding` in the diff.
+- **Business view.** Check the names, the terms, the entry functions and the modules that the change adds against the Business view part of the rule `coding`. Tag each break as the Defects part of that rule says: important in a file, module, type or exported function, and a nit in a local name.
 - **Code rules.** Read the rules `code-style` and `security` in `~/.claude/rules/harness/code/`, and check the lines that the change adds or edits.
 - **Tests.** For each new or changed test, name the line of the change that the test catches. A test that no line of the change can make fail is a defect.
 - **Writing.** Run `ste-check <file>` on each changed Markdown file. A file under its pass mark of 80% is a nit. In a file that passes, a listed sentence is a suggestion.

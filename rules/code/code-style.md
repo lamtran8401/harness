@@ -17,10 +17,9 @@ These rules hold for the code that a change adds or edits. When the file follows
 Write each name for a developer who reads the code a year later.
 
 - Start a function or a method with a verb: `findDefaultProfile`, not `defaultProfileOf`. Name a variable with a noun for what it holds: `existingNotes`, not `data` or `result`.
-- Use the words of the domain, not a storage or a screen word: `getDraft`, not `getDraftRecord`. Never coin a word and never cut one: `userId`, not `usrId`.
+- Take the words of each name from the business, as the Business view part of the rule `coding` says.
 - Name a boolean with `is`, `has`, `can` or `should`, in the positive. Name a collection in the plural, and end a `Map` variable with `Map`.
 - Give a type no `I`, `T` or `Enum` affix. Write a module constant of a fixed value in `UPPER_SNAKE_CASE`.
-- Never start a name with `process`, `do`, `manage` or `perform`, or end it with `Info`, `Helper`, `Util` or `Manager` when a real noun exists. Use `handle` for an event only.
 
 Each verb has one meaning across a repo:
 
@@ -71,7 +70,7 @@ Fix each smell in the code that the change adds or edits. A smell in code that t
 
 ## File layout
 
-- A new file holds one concept, is named after it, and stays under 300 lines.
+- A new file holds one business concept, is named after it, and stays under 300 lines.
 - Order a new file: imports, constants, types, the exported entry, then its helpers.
 - Put a new function next to the functions it works with.
 

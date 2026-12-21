@@ -27,5 +27,5 @@ The plan builds on `spec.md`. When an item of size M or L has no spec, say so an
 
 ## Gotchas
 
-- The owner reads the code to review the business flow. Plan each entry function as about 6 named steps in business words, with a named predicate for each check and one name for each thing.
+- The owner reads the code to review the business flow. Plan each entry function as about 6 steps of that flow, as the Business view part of the rule `coding` says.
 - A slice that changes a shared contract reaches each consumer repo. List each consumer and its change in the same plan.
