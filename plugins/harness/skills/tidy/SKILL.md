@@ -21,7 +21,7 @@ A change is handed in complete and clean. This step keeps the structure right be
 - Put a refactor in its own commit, before the feature commit, when the change extracts or moves code.
 - A copy belongs to the change when the change adds one more use of it, or edits code next to it. For example, a 404 block that exists in two services and that the change adds to a third belongs to the change. Fix it.
 - Do not fix an old problem that the change does not touch. List it with its file for the change report.
-- Keep `ARCHITECTURE.md` current: a change that adds a module, a shared file or a package updates it in the same commit.
+- Keep `ARCHITECTURE.md` current: a change that adds a part or closes a gap to the target updates it in the same commit.
 - Run the checks of the repo again after the fixes.
 
 ## Output

@@ -1,26 +1,49 @@
-# Architecture
+# Architecture · <repo>
 
-<One sentence: what the repo is, and its apps, such as "a NestJS API in `apps/api` and a Next.js web app in `apps/web`, in one pnpm workspace".>
+<One sentence: what the repo does for its users, and its apps.>
+
+## Stack
+
+The base choices of the repo. A change of one is a migration that the owner decides.
+
+- <Framework and major version, such as "NestJS 12" or "Next.js 16, Pages Router".>
+- <Data layer, transport, styling, and the package manager with the workspace layout.>
+
+## Target
+
+The best practice inside the stack, from `references/<stack>.md` of the skill `repo-map`. New code follows it.
+
+| Choice | Target | Why |
+|---|---|---|
+| <Module shape> | <such as "one module for each business capability"> | <the reason, or the ADR by its workspace path> |
 
 ## Parts
 
-<Where each kind of code lives, such as "each domain concept gets a module in `apps/api/src/<module>/`: module, controller, service, repository, entity, and request and response types in `dto/`".>
+| Part | Path | Holds | Can import |
+|---|---|---|---|
+| <business capability> | <`path/`> | <the business steps that it owns> | <the parts and the shared code that it can use> |
 
-- A module reaches another only through its public entry, such as its exported service. Do not import the internals of another module.
-- Imports between parts go one way, with no cycle: <the direction>. A route or a call that would turn it around lives in the part that owns the data, with a one-line comment that says why.
+## Dependencies
 
-## Shared code
+```
+<a one-way graph, such as:
+web ──▶ contracts ◀── api
+api/<capability> ──▶ api/common>
+```
 
-- <Where shared checks, helpers or base classes live, such as `apps/api/src/common/`.>
-- A stored entity changes in one place. Do not copy its fields by hand to change one field.
-- A type or a list of values that two apps use lives once, in <the shared package>. The first change that needs one creates it.
+## Rules
 
-## Decisions
+- <A rule that an agent tends to break, with its reason: "Do not import the repository of another module, because its service holds the rules.">
 
-- <A decision with impact, and its ADR by the workspace path `docs/adr/<file>`.>
+## Gaps to target
+
+The places where the code of today differs from the target. Do not copy them. Fix one when a change touches it.
+
+- <The gap, its place, the fix, and its size: S, M or L.>
 
 ## Commands
 
-<Install, test, typecheck and lint commands of the repo, and the command of the `verify` skill.>
-
-<The lint and format config files, and which rules of `code-style` they enforce. When none, write "none: the rule `code-style` holds".>
+- Install: <command>
+- Test: <command>
+- Verify: <the command of the `verify` skill, or "none yet">
+- Lint: <the config file, and which rules of `code-style` it enforces; or "none: the rule `code-style` holds">
