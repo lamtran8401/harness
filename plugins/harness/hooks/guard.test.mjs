@@ -185,6 +185,7 @@ test('blocks each shape of an edit of a guard file without the word guard, and a
     "# it's the fix\nrm .claude/guard.yml",
     'echo "a #b" && rm .claude/guard.yml',
     "bash -lc 'rm .claude/guard.yml'",
+    "python3 - <<'PY'\np = '.claude/guard.yml'\nwith open(p, 'w') as f:\n    f.write('')\nPY",
   ]
   for (const command of edits) assert.match(check('Bash', { command }, 'tidy up'), /guard/, command)
   const allowed = [
@@ -195,6 +196,7 @@ test('blocks each shape of an edit of a guard file without the word guard, and a
     "cat <<'MD-EOF' > x.md\nhi; rm .claude/guard.yml\nMD-EOF",
     "node -e \"process.stdout.write(require('fs').readFileSync('plugins/harness/hooks/guard.mjs', 'utf8'))\"",
     'git commit -m "fix #12: ignore the comment sign"',
+    "python3 - <<'PY'\nnote = 'the guard reads .claude/guard.yml'\nopen('works/x/progress.md', 'w').write(note)\nPY",
   ]
   for (const command of allowed) assert.equal(check('Bash', { command }, 'tidy up'), null, command)
 })

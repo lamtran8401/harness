@@ -9,7 +9,7 @@ A workspace keeps only its own facts: its `CLAUDE.md`, its own rules and the ski
 | Part | Path | Holds |
 |---|---|---|
 | Rules | `rules/`, `rules/code/`, `rules/stacks/` | How the agent works, writes and codes. `workflow`, `writing` and `coding` load at the start. `work-items`, `code-style`, `security` and `testing` load with an item, a code file or a test file. `nestjs` and `rust` load only with a file of that stack |
-| Guards | `plugins/harness/hooks/` | `guard.mjs` blocks an unsafe tool call before it runs. `secret-paths.mjs` holds the secrets and `guard.yml`, and `shell-words.mjs` splits a shell command |
+| Guards | `plugins/harness/hooks/` | `guard.mjs` blocks an unsafe tool call before it runs. `secret-paths.mjs` holds the secrets and `guard.yml`, `shell-words.mjs` splits a shell command, and `code-writes.mjs` finds the file that a script writes |
 | Agents | `plugins/harness/agents/` | `verifier`, `researcher`, `docs-reviewer`: each works in a fresh context |
 | Skills | `plugins/harness/skills/` | The steps of an item: `spec`, `plan`, `build`, `handoff`, `yolo`, `wayfinder`. The end of each change: `tidy` and `change-report`. The map of a repo: `repo-map`. The helpers: `diagnosing-bugs`, `grill-me`, `domain-modeling`, `codebase-design`, `research-method` |
 | Config | `config/` | The recommended settings with their merge script, and a status line |

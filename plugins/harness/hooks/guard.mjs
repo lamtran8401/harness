@@ -6,6 +6,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isCodeWriteTo } from './code-writes.mjs'
 import { expandPath, hasEnvFile, hasListedSecret, hasPatternSecret, holdsSecret, isSecretPath, readGuardList, toSecretRoots } from './secret-paths.mjs'
 import { findInlineScripts, findProgram, isInterpreter, isShell, splitHeredocs, splitSegments, splitWords } from './shell-words.mjs'
 
@@ -20,8 +21,6 @@ const EDIT_TOOLS = ['Edit', 'Write', 'NotebookEdit']
 const SEARCH_TOOLS = /^(grep|egrep|rg|ag|ack)$/
 const VALUE_OPTIONS = new Set(['-A', '-B', '-C', '-e', '-f', '-m', '-t', '-T', '-g', '-M', '-j', '-d', '--type', '--type-not', '--glob', '--max-depth'])
 const REDIRECT = />{1,2}\s*(["']?)([^\s"';&|<>]+)\1/g
-// a call in a script that is not a shell script and can change a file
-const SCRIPT_WRITE = /writeFile|appendFile|(?<!std(out|err))\.write\(|write_text|write_bytes|\bopen\([^)]*,\s*['"][wax+]|unlink|rmSync|rename|os\.remove|shutil\.|truncate|Bun\.write/
 const QUOTED = /["'`]([^"'`\n]+)["'`]/g
 
 const resolveLazy = (input, ...args) => (typeof input === 'function' ? input(...args) : input)
@@ -171,7 +170,7 @@ const isWriteTo = (segment, isTarget) => {
 
 // a script changes a file that the pattern names: a shell script by its commands, another script by its calls
 const isScriptWriteTo = ({ program, body }, isTarget, pattern) =>
-  isShell(program) ? splitSegments(splitHeredocs(body).outside).some((segment) => isWriteTo(segment, isTarget)) : pattern.test(body) && SCRIPT_WRITE.test(body)
+  isShell(program) ? splitSegments(splitHeredocs(body).outside).some((segment) => isWriteTo(segment, isTarget)) : isCodeWriteTo(body, pattern)
 
 const isShellWriteTo = (shell, pattern, { home, cwd }) => {
   const isTarget = (word) => pattern.test(word) || pattern.test(expandPath(word, home, cwd))
