@@ -110,7 +110,7 @@ const reportFile = (file: string, passMark: number) => {
 const main = (args: string[]) => {
   const { passMark, files } = parseArgs(args)
   if (files.length === 0 || Number.isNaN(passMark)) {
-    console.error('Usage: node tools/ste-check/ste-check.ts [--min <percent>] <file.md>...')
+    console.error('Usage: ste-check [--min <percent>] <file.md>...')
     return 2
   }
   try {

@@ -102,8 +102,7 @@ install_jq() {
 preflight() {
   head_ "Check the tools"
   command -v claude >/dev/null 2>&1 && ok "claude: $(command -v claude)" || { bad "claude is not in PATH; install Claude Code first"; return 1; }
-  if NODE=$(find_node); then ok "node: $NODE"; else bad "node not found (checked PATH, nvm, fnm, volta); the settings merge and the tools need it"; return 1; fi
-  if ! BUN=$(find_bun); then bad "bun not found (checked PATH, ~/.bun, /usr/local/bin, /opt/homebrew/bin, /usr/bin); the guard runs on bun and blocks each tool call without it. Install it from https://bun.sh"; return 1; fi
+  if ! BUN=$(find_bun); then bad "bun not found (checked PATH, ~/.bun, /usr/local/bin, /opt/homebrew/bin, /usr/bin); the guard and the tools run on bun, and the guard blocks each tool call without it. Install it from https://bun.sh"; return 1; fi
   if "$BUN" -e 'process.exit(globalThis.Bun?.YAML ? 0 : 1)' 2>/dev/null; then ok "bun: $BUN"; else bad "bun at $BUN has no Bun.YAML; the guard needs bun 1.5 or later. Run: bun upgrade"; return 1; fi
   command -v git >/dev/null 2>&1 && ok "git" || warn "git not found; update needs it"
   command -v perl >/dev/null 2>&1 && ok "perl" || warn "perl not found; the status line needs it to measure its width"
@@ -176,7 +175,7 @@ install_settings() {
   say "  Adds the status line, the attribution and the env values to the user settings. Never removes or rewrites a value of yours."
   if ask "Merge them into the settings file in ~/.claude (a backup is saved first)?"; then
     if [ "$DRY" = 1 ]; then flag=--dry-run; else flag=""; fi
-    if "$NODE" "$HARNESS/config/settings/merge-settings.mjs" $flag; then log "merged settings"
+    if "$BUN" "$HARNESS/config/settings/merge-settings.mjs" $flag; then log "merged settings"
     else bad "the settings merge failed; read the lines above"; return 1; fi
   else warn "settings not merged"; fi
 }
@@ -241,8 +240,6 @@ do_status() {
   head_ "Status of the harness at $HARNESS"
   CHECK_FAILS=0
   check "claude in PATH" command -v claude
-  NODE=$(find_node) || NODE=""
-  check "node found (${NODE:-none})" test -n "$NODE"
   BUN=$(find_bun) || BUN=""
   check "bun found for the guard (${BUN:-none})" test -n "$BUN"
   check "jq in PATH (status line)" command -v jq
@@ -252,7 +249,7 @@ do_status() {
   check "rules link $RULES_LINK" link_points_to "$RULES_LINK" "$HARNESS/rules"
   check "path link $ALIAS_LINK" link_points_to "$ALIAS_LINK" "$HARNESS"
   check "command link $COMMAND_LINK" link_points_to "$COMMAND_LINK" "$HARNESS/tools/ste-check/ste-check.sh"
-  [ -n "$NODE" ] && check "general settings merged" "$NODE" "$HARNESS/config/settings/merge-settings.mjs" --status
+  [ -n "$BUN" ] && check "general settings merged" "$BUN" "$HARNESS/config/settings/merge-settings.mjs" --status
   check "guard blocks a read of ~/.ssh with a bare PATH" guard_blocks_secret
   check "status line renders" statusline_renders
   if [ -f "$STATE" ]; then ok "state: version $(state_values version | tail -1), installed $(state_values installed_at | tail -1)"; else warn "no state file yet"; fi
@@ -286,9 +283,9 @@ do_clean() {
     elif [ -e "$path" ] || [ -L "$path" ]; then warn "kept $path: it does not point to this folder"; fi
   done
   if [ "$FULL" = 1 ]; then
-    if [ -z "$NODE" ]; then warn "node not found; settings not reverted"
-    elif [ "$DRY" = 1 ]; then "$NODE" "$HARNESS/config/settings/merge-settings.mjs" --revert --dry-run
-    else "$NODE" "$HARNESS/config/settings/merge-settings.mjs" --revert && log "reverted settings"; fi
+    if [ -z "$BUN" ]; then warn "bun not found; settings not reverted"
+    elif [ "$DRY" = 1 ]; then "$BUN" "$HARNESS/config/settings/merge-settings.mjs" --revert --dry-run
+    else "$BUN" "$HARNESS/config/settings/merge-settings.mjs" --revert && log "reverted settings"; fi
     restore_old_rules
     if [ "$DRY" != 1 ] && [ -d "$STATE_DIR" ]; then
       rm -f "$STATE" "$STATE_DIR/settings-added.json"
@@ -325,7 +322,7 @@ clear_screen() { [ -t 1 ] && printf '\033[H\033[2J\033[3J'; }
 summary_line() {
   plugin="no"; has_plugin "$PLUGIN" && plugin="yes"
   links="no"; link_points_to "$RULES_LINK" "$HARNESS/rules" && link_points_to "$ALIAS_LINK" "$HARNESS" && link_points_to "$COMMAND_LINK" "$HARNESS/tools/ste-check/ste-check.sh" && links="yes"
-  settings="no"; [ -n "$NODE" ] && "$NODE" "$HARNESS/config/settings/merge-settings.mjs" --status >/dev/null 2>&1 && settings="yes"
+  settings="no"; [ -n "$BUN" ] && "$BUN" "$HARNESS/config/settings/merge-settings.mjs" --status >/dev/null 2>&1 && settings="yes"
   printf '  plugin: %s   links: %s   settings: %s   version: %s\n' "$plugin" "$links" "$settings" "$(plugin_version)"
 }
 
@@ -397,7 +394,7 @@ for arg in "$@"; do
   esac
 done
 
-NODE=$(find_node) || NODE=""
+BUN=$(find_bun) || BUN=""
 
 if [ -z "$COMMAND" ]; then
   if [ -t 0 ]; then menu; exit 0; fi

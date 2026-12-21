@@ -9,7 +9,7 @@ A workspace keeps only its own facts: its `CLAUDE.md`, its own rules and the ski
 | Part | Path | Holds |
 |---|---|---|
 | Rules | `rules/`, `rules/code/`, `rules/stacks/` | How the agent works, writes and codes. `workflow`, `writing` and `coding` load at the start. `work-items`, `code-style`, `security` and `testing` load with an item, a code file or a test file. `nestjs` and `rust` load only with a file of that stack |
-| Guards | `plugins/harness/hooks/` | `guard.mjs` blocks an unsafe tool call before it runs |
+| Guards | `plugins/harness/hooks/` | `guard.mjs` blocks an unsafe tool call before it runs. `secret-paths.mjs` holds the secrets and `guard.yml`, and `shell-words.mjs` splits a shell command |
 | Agents | `plugins/harness/agents/` | `verifier`, `researcher`, `docs-reviewer`: each works in a fresh context |
 | Skills | `plugins/harness/skills/` | The steps of an item: `spec`, `plan`, `build`, `handoff`, `yolo`, `wayfinder`. The end of each change: `tidy` and `change-report`. The map of a repo: `repo-map`. The helpers: `diagnosing-bugs`, `grill-me`, `domain-modeling`, `codebase-design`, `research-method` |
 | Config | `config/` | The recommended settings with their merge script, and a status line |
@@ -18,7 +18,7 @@ A workspace keeps only its own facts: its `CLAUDE.md`, its own rules and the ski
 
 ## Guards
 
-The hook blocks each of these calls and tells the model to ask the owner. The hook starts through `plugins/harness/hooks/run-guard.sh`, which runs the guard on bun 1.5 or later; `find-runtime.sh` finds bun even when it is not in `PATH`. Bun parses `.claude/guard.yml`. When it finds no bun, it blocks every call:
+The hook blocks each of these calls and tells the model to ask the owner. It checks the Read, Edit, Write, Grep, Bash and Monitor tools, and the code that a shell command feeds to an interpreter. The hook starts through `plugins/harness/hooks/run-guard.sh`, which runs the guard on bun 1.5 or later; `find-runtime.sh` finds bun even when it is not in `PATH`. Bun parses `.claude/guard.yml`. When the guard finds no bun or stops on an error, it blocks every call:
 
 | Guard | Blocks |
 |---|---|
@@ -33,7 +33,7 @@ A command that the owner runs with `!` does not pass through a hook. A plugin ca
 
 ## Install
 
-Works on macOS, Linux and WSL. The folder can sit anywhere. It needs `claude`, `node` and `bun`: the guard runs on bun. The status line also needs `jq` and `perl`.
+Works on macOS, Linux and WSL. The folder can sit anywhere. It needs `claude` and `bun` 1.5 or later: the guard, the tools and the tests run on bun. The status line also needs `jq` and `perl`.
 
 Run `./install.sh`. On a terminal it shows a menu. Each command also runs on its own:
 
@@ -70,7 +70,7 @@ Claude Code reads the workspace file only when a session starts in that folder, 
 
 A merge adds only what is missing and never removes or rewrites a value of the owner. It saves a backup first. Claude never edits a settings file: the owner runs the install and edits the files by hand.
 
-`node config/settings/merge-settings.mjs` merges the user template into the user file. `--status`, `--dry-run` and `--revert` check, preview and undo it. `--file <settings file> --with <template>` merges only the given templates into any file. Without `--file`, `--with` merges them into the user file. `--revert-since <backup file> [--with <template>]` removes what a merge added when no record exists.
+`bun config/settings/merge-settings.mjs` merges the user template into the user file. `--status`, `--dry-run` and `--revert` check, preview and undo it. `--file <settings file> --with <template>` merges only the given templates into any file. Without `--file`, `--with` merges them into the user file. `--revert-since <backup file> [--with <template>]` removes what a merge added when no record exists.
 
 The status line needs `jq` and `perl`. The icons need a Nerd Font; set `STATUSLINE_ICONS=plain` for a font with no icons.
 
@@ -94,9 +94,9 @@ A rule of `deny` wins over `ask`, and `ask` wins over `allow`, in whichever sett
 
 ## Checks
 
-- `node --test tools/ste-check/ste-check.test.ts tools/scaffold.test.mjs tools/install.test.mjs plugins/harness/hooks/guard.test.mjs config/settings/merge-settings.test.mjs` runs the tests of the writing checker, the scaffold, the installer, the guard and the settings merge. The installer test runs in a throwaway home and skips when `claude` is not installed.
+- `bun test --timeout 60000 ./tools ./plugins ./config` runs the tests of the writing checker, the scaffold, the installer, the guard and the settings merge. The installer test runs in a throwaway home, takes about 5 seconds, and skips when `claude` is not installed.
 - `claude plugin validate .` checks the marketplace and the plugin.
-- `node ~/.claude/harness/tools/skill-trigger/run.mjs ~/.claude/harness/tools/skill-trigger/evals.md <out.json>`, run from a workspace, checks that each skill loads from its usual prompts.
+- `bun ~/.claude/harness/tools/skill-trigger/run.mjs ~/.claude/harness/tools/skill-trigger/evals.md <out.json>`, run from a workspace, checks that each skill loads from its usual prompts.
 
 ## Credits
 

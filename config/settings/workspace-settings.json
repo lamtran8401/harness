@@ -21,7 +21,6 @@
       "Bash(cargo fmt*)",
       "Bash(cargo build*)",
       "Bash(ste-check *)",
-      "Bash(node --test *)",
       "Bash(claude plugin validate*)",
       "Bash(pnpm test*)",
       "Bash(pnpm typecheck*)",

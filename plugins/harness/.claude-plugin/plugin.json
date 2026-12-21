@@ -1,6 +1,6 @@
 {
   "name": "harness",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Guard hook, agents (verifier, researcher, docs-reviewer) and skills for AI-assisted engineering",
   "author": {
     "name": "Lam"

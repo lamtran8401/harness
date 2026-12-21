@@ -1,5 +1,5 @@
 // Sends each prompt of evals.md to a fresh `claude -p` in the workspace and records the first skill it loads.
-// Usage, from a workspace: node ~/.claude/harness/tools/skill-trigger/run.mjs ~/.claude/harness/tools/skill-trigger/evals.md <out.json> [skill or all] [parallel]
+// Usage, from a workspace: bun ~/.claude/harness/tools/skill-trigger/run.mjs ~/.claude/harness/tools/skill-trigger/evals.md <out.json> [skill or all] [parallel]
 import { spawn } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 

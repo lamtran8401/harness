@@ -72,12 +72,12 @@ find_bun >/dev/null || note "!" "bun not found: the harness guard needs bun and 
 SETTINGS_FILE="$ROOT/.claude/settings.json"
 if [ -e "$SETTINGS_FILE" ]; then
   note "=" ".claude/settings.json (kept)"; kept=$((kept + 1))
-elif NODE=$(find_node); then
-  if [ "$DRY" = 1 ] || "$NODE" "$HARNESS/config/settings/merge-settings.mjs" --file "$SETTINGS_FILE" --with "$HARNESS/config/settings/workspace-settings.json" >/dev/null; then
+elif BUN=$(find_bun); then
+  if [ "$DRY" = 1 ] || "$BUN" "$HARNESS/config/settings/merge-settings.mjs" --file "$SETTINGS_FILE" --with "$HARNESS/config/settings/workspace-settings.json" >/dev/null; then
     note "+" ".claude/settings.json"; created=$((created + 1))
   else note "!" ".claude/settings.json failed"; failed=$((failed + 1)); fi
 else
-  note "!" ".claude/settings.json skipped: node not found"
+  note "!" ".claude/settings.json skipped: bun not found"
 fi
 
 # projects/ holds repos of their own, so the workspace repo tracks none of them

@@ -1,7 +1,7 @@
 // Adds settings from templates to a settings file, and removes them again.
-// Usage: node merge-settings.mjs [--dry-run | --revert | --status]                  (user-settings.json into the user file in ~/.claude)
-//        node merge-settings.mjs --file <settings.json> --with <template.json>...   (only the given templates into any file)
-//        node merge-settings.mjs --revert-since <backup.json> [--with <template.json>]...  (removes what a merge added to the user file, with no record)
+// Usage: bun merge-settings.mjs [--dry-run | --revert | --status]                  (user-settings.json into the user file in ~/.claude)
+//        bun merge-settings.mjs --file <settings.json> --with <template.json>...   (only the given templates into any file)
+//        bun merge-settings.mjs --revert-since <backup.json> [--with <template.json>]...  (removes what a merge added to the user file, with no record)
 // A merge never removes or rewrites a value of the owner. A merge into the user file records what it added in
 // ~/.claude/harness-state/settings-added.json, so that --revert removes only that, and only if the value is unchanged.
 import { copyFileSync, existsSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
