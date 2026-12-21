@@ -1,6 +1,6 @@
 # Coding style and naming: research from primary sources
 
-Scope: TypeScript in NestJS backends (TypeORM, gRPC, Kafka) and a Next.js/React frontend. Formatting is out of scope, because Prettier and the ESLint config of each repo own it. All sources were fetched on 2026-12-10. The Microsoft, React, Next.js (`canary` branch), TypeORM and NestJS text came from their GitHub source files. The key table gives the published page.
+Scope: TypeScript in NestJS backends (TypeORM, gRPC, Kafka) and a Next.js/React frontend. Formatting is out of scope, because the formatter and the linter of each repo own it. All sources were fetched on 2026-12-10. The Microsoft, React, Next.js (`canary` branch), TypeORM and NestJS text came from their GitHub source files. The key table gives the published page.
 
 ## How to read this file
 

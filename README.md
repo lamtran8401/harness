@@ -18,7 +18,7 @@ A workspace keeps only its own facts: its `CLAUDE.md`, its own rules and the ski
 
 ## Guards
 
-The hook blocks each of these calls and tells the model to ask the owner. The hook starts through `plugins/harness/hooks/run-guard.sh`, which runs the guard on bun 1.5 or later, found in `PATH`, `~/.bun`, `/usr/local/bin`, `/opt/homebrew/bin` or `/usr/bin`. Bun parses `.claude/guard.yml`. When it finds no bun, it blocks every call:
+The hook blocks each of these calls and tells the model to ask the owner. The hook starts through `plugins/harness/hooks/run-guard.sh`, which runs the guard on bun 1.5 or later; `find-runtime.sh` finds bun even when it is not in `PATH`. Bun parses `.claude/guard.yml`. When it finds no bun, it blocks every call:
 
 | Guard | Blocks |
 |---|---|
@@ -26,6 +26,7 @@ The hook blocks each of these calls and tells the model to ask the owner. The ho
 | Destructive git | A force push, a push to `main`, `master` or `develop`, `reset --hard`, `clean -f` and `branch -D` |
 | AI credit | A commit or a `gh` pull request command whose message holds `Co-Authored-By`, "Generated with" or a session link |
 | Settings | An edit of `.claude/settings.json` or `.claude/settings.local.json` |
+| Guard files | An edit of `.claude/guard.yml` or of the hook files, when the last owner message does not hold the word "guard" |
 | Yolo | The `yolo` skill, when the last owner message does not hold the word "yolo" |
 
 A command that the owner runs with `!` does not pass through a hook. A plugin cannot carry a rule, so the rules live beside the plugin and not in it.
@@ -38,16 +39,17 @@ Run `./install.sh`. On a terminal it shows a menu. Each command also runs on its
 
 | Command | Does |
 |---|---|
-| `./install.sh install` | Adds the plugin `harness@local`, links the rules at `~/.claude/rules/harness`, links the folder at `~/.claude/harness`, and merges the general settings into the user settings. It asks before each step. It is safe to run again |
+| `./install.sh install` | Adds the plugin `harness@local`, and links the rules at `~/.claude/rules/harness` and the folder at `~/.claude/harness`. It links the command `ste-check` at `~/.local/bin/ste-check`, which must be in `PATH`. It merges the general settings into the user settings, and asks before each step. It is safe to run again |
 | `./install.sh update` | Runs `git pull --ff-only`, then `install` |
 | `./install.sh status` | Checks each part, and tests that the guard blocks a secret and that the status line renders |
-| `./install.sh clean` | Removes the plugin, the marketplace and the two links. It keeps your settings, the backups and the state |
+| `./install.sh clean` | Removes the plugin, the marketplace, the two links and the `ste-check` command. It keeps your settings, the backups and the state |
 | `./install.sh clean --full` | Also removes the general settings that the install added, restores the old personal rules, and removes the state |
 | `./install.sh reinstall` | `clean`, then `install` |
+| `./install.sh scaffold [folder]` | Creates the folders, `guard.yml` and the settings file of a workspace, after a dry run and a question. See "What a workspace provides" |
 
 Add `--dry-run` to show each step and change nothing. Add `--yes` to answer yes to each question; without a terminal, a question gets the answer no.
 
-The install keeps its state in `~/.claude/harness-state/`: `state` holds the folder, the version and the backup folders, `settings-added.json` lists each setting that the merge added, and `install.log` records each change with its time. A `clean --full` removes the first two and keeps the log. The install never changes the settings file of a workspace.
+The install keeps its state in `~/.claude/harness-state/`. There, `state` holds the folder, the version and the backup folders, and `settings-added.json` lists each setting that the merge added. `install.log` records each change with its time. A `clean --full` removes the first two and keeps the log. The install never changes the settings file of a workspace.
 
 The install moves the old `comments.md`, `writing.md` and `testing.md` out of `~/.claude/rules/` to `~/.claude/rules-backup-<time>/`.
 
@@ -61,10 +63,10 @@ Every permission rule lives in one file that the owner can open in the workspace
 
 | File | Template | Holds |
 |---|---|---|
-| `<workspace>/.claude/settings.json` | `config/settings/workspace-settings.json` | Each `allow`, `ask` and `deny` rule: read-only git, the secret and destructive git rules, the `ask` rules for a commit, a push and an install, and the rules of the stack (`bun`, `cargo`). `tools/scaffold.sh` writes it once |
+| `<workspace>/.claude/settings.json` | `config/settings/workspace-settings.json` | Each `allow`, `ask` and `deny` rule. These are read-only git and the checks, the secret and destructive git rules, and the `ask` rules for a commit, a push and an install. The rules of the stack (`bun`, `cargo`, `pnpm`) are there too. `tools/scaffold.sh` writes it once |
 | The user file in `~/.claude` | `config/settings/user-settings.json` | The status line, the attribution and the env values. `./install.sh install` merges it |
 
-Claude Code reads the workspace file only when a session starts in that folder, so open Claude Code at the workspace root. Its `allow` rules apply only after the owner trusts the folder. In a session that starts elsewhere, the rules of the file do not apply, but the guard of the plugin still blocks a secret and a destructive git command. The command `/permissions` lists every rule in one place.
+Claude Code reads the workspace file only when a session starts in that folder, so open Claude Code at the workspace root. Its `allow` rules apply only after the owner trusts the folder. In a session that starts elsewhere, the rules of the file do not apply. The guard of the plugin still blocks a secret and a destructive git command. The command `/permissions` lists every rule in one place.
 
 A merge adds only what is missing and never removes or rewrites a value of the owner. It saves a backup first. Claude never edits a settings file: the owner runs the install and edits the files by hand.
 
@@ -94,12 +96,8 @@ A rule of `deny` wins over `ask`, and `ask` wins over `allow`, in whichever sett
 
 - `node --test tools/ste-check/ste-check.test.ts tools/scaffold.test.mjs tools/install.test.mjs plugins/harness/hooks/guard.test.mjs config/settings/merge-settings.test.mjs` runs the tests of the writing checker, the scaffold, the installer, the guard and the settings merge. The installer test runs in a throwaway home and skips when `claude` is not installed.
 - `claude plugin validate .` checks the marketplace and the plugin.
-- `node tools/skill-trigger/run.mjs tools/skill-trigger/evals.md <out.json>`, run from a workspace, checks that each skill loads from its usual prompts.
-
-## Not covered yet
-
-The engineer receives only a complete change. Each repo has a short map, `ARCHITECTURE.md` (skill `repo-map`), that the agent reads first and keeps current. Each change ends with the skill `tidy`, which removes the copies and the misplaced code that the change made, and the skill `change-report`, which tells the engineer what to read, in what order, and why each decision with impact was taken. The `verifier` agent checks the work against its spec, the map and the report.
+- `node ~/.claude/harness/tools/skill-trigger/run.mjs ~/.claude/harness/tools/skill-trigger/evals.md <out.json>`, run from a workspace, checks that each skill loads from its usual prompts.
 
 ## Credits
 
-The skills `codebase-design`, `domain-modeling` and `diagnosing-bugs` build on public ideas: the deep module and "design it twice" of John Ousterhout, the seam of Michael Feathers, ports and adapters of Alistair Cockburn, the domain language of Eric Evans and the decision records of Michael Nygard. The license of this repo is in `LICENSE`.
+The skills `codebase-design`, `domain-modeling` and `diagnosing-bugs` build on public ideas. These are the deep module and "design it twice" of John Ousterhout, the seam of Michael Feathers, and ports and adapters of Alistair Cockburn. They also use the domain language of Eric Evans and the decision records of Michael Nygard. The license of this repo is in `LICENSE`.

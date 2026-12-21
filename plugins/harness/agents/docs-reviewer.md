@@ -18,7 +18,7 @@ The task names the changed files. Read them, and read each file that they point 
 - **Duplicates.** One fact stated in two places. Name the place where it belongs, and the place to cut.
 - **Gaps.** A step that a reader cannot do with the text alone, such as a file shape with no template or a word with no definition.
 - **Load.** A rule with `paths:` loads only when a matching file is read. Check that each fact that a session needs from the start is in a file that loads from the start.
-- **Writing.** Run `ste-check <file>` on each changed Markdown file, and give each file under 100%.
+- **Writing.** Run `ste-check <file>` on each changed Markdown file, and report each file under the pass mark of 80%.
 
 ## Report
 

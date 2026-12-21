@@ -1,6 +1,6 @@
 ---
 name: wayfinder
-description: Charts an effort too big for one session as a map of open decisions in the item folder, as local Markdown. Use when the owner says "map this big effort" or "take the next decision of the map".
+description: Charts an effort too big for one session as a map of open decisions in the item folder. Use when the owner says "map this big effort" or "take the next decision of the map".
 ---
 
 # Wayfinder
@@ -34,8 +34,4 @@ Refer to a decision by its name, never by its number alone.
 - To chart a map: settle the destination with the owner, then ask breadth first across the whole effort. Write the map, the decisions that you can state, and the fog. Start the research decisions in helper agents, and wait for them. Move each answered decision to "Decisions so far", with its answer in one line.
 - To work the map: take the decision that the owner names, else the first decision on the frontier with no `Taken:` date. Write `Taken: <yyyy-mm-dd>` in its part first, because other sessions can work the same map. Resolve it, move it to "Decisions so far", and turn the fog that the answer clears into new decisions.
 
-Resolve one decision for each session. Research decisions are the exception, because helper agents resolve them.
-
-## Gotchas
-
-- The map and its decisions live only in the item folder. A decision that needs GitHub names the change for the owner to make.
+Resolve one decision for each session, so that the owner sees each answer before the next decision rests on it. Research decisions are the exception, because helper agents resolve them.

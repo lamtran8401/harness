@@ -1,20 +1,25 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 
 const script = join(import.meta.dirname, '..', 'install.sh')
 const hasClaude = spawnSync('claude', ['--version']).status === 0
+const finder = join(import.meta.dirname, '..', 'plugins', 'harness', 'hooks', 'find-runtime.sh')
+const bun = spawnSync('sh', ['-c', `. '${finder}' && find_bun`], { encoding: 'utf8' }).stdout.trim()
 
 // one owner journey: install, check, install again, then clean everything, all in a throwaway HOME
-test('install, status, a second install and clean --full leave the home as it was', { skip: !hasClaude }, () => {
+test('install, status, a second install and clean --full leave the home as it was', { skip: (!hasClaude && 'claude is not installed') || (!bun && 'bun is not installed') }, () => {
   const home = mkdtempSync(join(tmpdir(), 'install-'))
   mkdirSync(join(home, '.claude', 'rules'), { recursive: true })
   const settingsFile = join(home, '.claude', 'settings.json')
   writeFileSync(settingsFile, JSON.stringify({ model: 'opus', permissions: { allow: ['Bash(ls *)'] } }))
   writeFileSync(join(home, '.claude', 'rules', 'writing.md'), 'my old rule')
+  // the status check runs the guard with a bare PATH, where only ~/.bun can hold bun
+  mkdirSync(join(home, '.bun', 'bin'), { recursive: true })
+  if (bun) symlinkSync(bun, join(home, '.bun', 'bin', 'bun'))
   const env = { ...process.env, HOME: home, PATH: `${dirname(process.execPath)}:${process.env.PATH}` }
   const install = (...args) => spawnSync('sh', [script, ...args, '--yes'], { env, encoding: 'utf8' })
   const settings = () => JSON.parse(readFileSync(settingsFile, 'utf8'))

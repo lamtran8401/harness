@@ -1,14 +1,12 @@
 # Harness skill evaluations
 
-Each skill has 3 prompts that must load it and 3 near-miss prompts that must load something else. The descriptions of the plugin skills are written against this table. A near miss passes when the skill does not load. The skill `pr` belongs to a workspace, so its prompts live there.
+Each skill has 3 prompts that must load it and 3 near-miss prompts that must load something else. The descriptions of the plugin skills are written against this table. A near miss passes when the skill does not load.
 
-The neighbours come from the skill listing of the workspace on 2026-12-09:
+The neighbours come from the skill listing of the workspace on 2026-12-20:
 
 | Neighbour | What it does |
 |---|---|
 | `anthropic-skills:docs` | A shared document on claude.ai |
-| `grill-me` | Questions to stress-test an idea |
-| `codebase-design` | The deep-module vocabulary for one module |
 | `researcher` agent | Facts from primary sources, saved as Markdown |
 | `/code-review`, `/review` | Bugs in a diff |
 | `/simplify` | Clean-up of a diff |
@@ -35,7 +33,7 @@ The neighbours come from the skill listing of the workspace on 2026-12-09:
 | Must load `build` | Near miss | Must load |
 |---|---|---|
 | "implement slice 2" | "spec this task" | `spec` |
-| "build it test first" | "check my work" | the `verifier` agent |
+| "build it test first" | "check my work" | none (the `verifier` agent) |
 | "fix the checkout label as the plan says" | "fix the checkout label, yolo" | `yolo` |
 
 ## handoff
@@ -82,7 +80,7 @@ The neighbours come from the skill listing of the workspace on 2026-12-09:
 
 | Must load `change-report` | Near miss | Must load |
 |---|---|---|
-| "how do I review this change" | "check my work against the spec" | the `verifier` agent |
+| "how do I review this change" | "check my work against the spec" | none (the `verifier` agent) |
 | "report what you changed and why" | "wrap up for the next session" | `handoff` |
 | "list the decisions with impact in this change" | "record this decision as an ADR" | `domain-modeling` |
 
@@ -93,3 +91,35 @@ The neighbours come from the skill listing of the workspace on 2026-12-09:
 | "map this repo" | "map this big migration effort" | `wayfinder` |
 | "start the architecture map of this repo" | "design the interface of this module" | `codebase-design` |
 | "this repo has no ARCHITECTURE.md, write one" | "write a README for the repo" | none |
+
+## grill-me
+
+| Must load `grill-me` | Near miss | Must load |
+|---|---|---|
+| "grill me on this plan" | "spec this task" | `spec` |
+| "stress-test this idea before I build it" | "map this big effort" | `wayfinder` |
+| "poke holes in this design" | "find bugs in this diff" | `/code-review` |
+
+## diagnosing-bugs
+
+| Must load `diagnosing-bugs` | Near miss | Must load |
+|---|---|---|
+| "debug this: the export returns an empty file" | "implement slice 2" | `build` |
+| "the checkout page got slow since yesterday" | "find bugs in this diff" | `/code-review` |
+| "diagnose why this test fails only in CI" | "tidy before the commit" | `tidy` |
+
+## domain-modeling
+
+| Must load `domain-modeling` | Near miss | Must load |
+|---|---|---|
+| "add 'shipment' to the glossary" | "list the decisions with impact in this change" | `change-report` |
+| "record this decision as an ADR" | "grill me on this plan" | `grill-me` |
+| "is an order the same thing as a cart here?" | "where is the design weak in the billing module" | `codebase-design` |
+
+## research-method
+
+| Must load `research-method` | Near miss | Must load |
+|---|---|---|
+| "which library should we use for job queues?" | "research how the legacy system stores stops" | none (the `researcher` agent) |
+| "compare the options for auth before we choose" | "plan it" | `plan` |
+| "is there a standard way to do rate limits in NestJS?" | "debug this rate limit error" | `diagnosing-bugs` |

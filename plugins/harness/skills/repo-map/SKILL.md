@@ -17,14 +17,9 @@ The repo map tells an agent the structure before it writes code, so that the cod
 
 ## The verify skill
 
-A repo map points to `.claude/skills/verify/SKILL.md` of the repo, which runs the app as a user does. A unit test can pass while the feature is broken, and this skill catches that.
-
-- When the repo has none, offer to write it with the owner. It holds how to start the app from a fresh clone, the test data, the steps of a user to drive, the end-to-end commands, and what counts as a pass. Its last line says: do not report success without these results.
-- Run it 3 times, and fix each flaky step. An engineer ignores a check that they do not trust.
-- Name its command in the Commands part of `ARCHITECTURE.md`.
+A repo map names the `verify` skill of the repo, which runs the app as a user does. When the repo has none, offer to write it with the owner, as `references/verify-skill.md` says.
 
 ## Update
 
-- A change that adds a module, a shared file or a package updates `ARCHITECTURE.md` in the same commit.
 - Replace a line that no longer holds. A map that is out of date misleads more than no map.
-- Link an ADR from `docs/adr/` when a line rests on a decision with impact.
+- When a line rests on a decision with impact, name its ADR by the workspace path `docs/adr/<file>` as text, because the repo can be cloned alone.

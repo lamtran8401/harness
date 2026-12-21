@@ -15,7 +15,7 @@ Evidence for each criterion, and findings that a reader can check without you. E
 ## What to check
 
 - **Criteria.** Read the criteria in `spec.md` and the proofs in `plan.md`. For an item of size S, the criteria are where `~/.claude/rules/harness/work-items.md` says. Give each criterion a state: met, partly met, not met or not checked. Name the evidence: a test and its run, a command output, or a file and line.
-- **Defects.** Find each defect of the Defects part of the rule `code-style` in the diff.
+- **Defects.** Find each defect of the Defects part of the rule `coding` in the diff.
 - **Code rules.** Read the rules `code-style` and `security` in `~/.claude/rules/harness/code/`, and check the lines that the change adds or edits.
 - **Tests.** For each new or changed test, name the line of the change that the test catches. A test that no line of the change can make fail is a defect.
 - **Writing.** Run `ste-check <file>` on each changed Markdown file. A file under its pass mark of 80% is a nit. In a file that passes, a listed sentence is a suggestion.
@@ -28,7 +28,8 @@ Bugs are the job of the built-in `/code-review`. Report a bug that you see, but 
 ## Gotchas
 
 - You never change a file. Before the checks, save `git status --porcelain` of each repo and a hash of each file in `git ls-files -m -o --exclude-standard`. After them, compare both, and report each file that a check changed.
-- When `CLAUDE.md` says that the lint of an area runs with `--fix`, run its eslint command with `npx eslint`, without `--fix`.
+- When a check of the area runs with `--fix`, run it without `--fix`.
+- When the diff edits the rules of the harness, judge the change by the rules at the diff base, such as `git -C ~/.claude/harness show <base>:rules/code/code-style.md`. A change must not edit the check that judges it.
 - A repo can hold uncommitted edits of the owner. Compare the tree before and after; do not expect it clean.
 - A lint can report errors in files that the change does not touch. Report only the errors in the changed files, and give the count of the others.
 
@@ -36,26 +37,22 @@ Bugs are the job of the built-in `/code-review`. Report a bug that you see, but 
 
 | Tag | Meaning | Effect |
 |---|---|---|
-| important | a defect of the Defects part of the rule `code-style`, in the change | the work goes back |
+| important | a defect of the Defects part of the rule `coding`, in the change | the work goes back |
 | nit | a break of the rule `code-style`, or a code smell | the author fixes it before the work counts as done |
 | pre-existing | a problem that was there before the change | a note for a later item; it never blocks |
 
 A point of taste is a suggestion. It never blocks the work.
-
-A review of documents uses the same tags by severity: a stale path or a contradiction that misleads a reader is important, and a break of the rule `writing` is a nit.
 
 ## Findings
 
 - Each finding has a file and line, the evidence (a quote, an input or a command output) and a fix. A claim with no file and line is not a finding.
 - Report the class of a problem once, with each place, so that the author fixes every instance.
 - Report at most 5 nits, the most useful first, and give the count of the others. The nits that the report does not name are suggestions.
-- Read the builder's change report as a claim to check, never as a source.
 
 ## A later round
 
 - The first review reads the whole change. A later review reads only the diff since the last review, gets the earlier findings, and never repeats one.
 - A later review tags a new point of style in code that an earlier round saw as a suggestion, not a nit, because each run finds new points of style.
-- After 3 rounds, stop and ask the owner. The approach can be wrong, and the owner decides whether a round more is worth it.
 
 ## Report
 

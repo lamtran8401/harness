@@ -14,7 +14,7 @@ Goal: the owner, the code and each agent use one word for each domain concept, a
 | `docs/glossary.md` | the terms of the domain of the workspace, in the shape of `assets/glossary-template.md` |
 | `docs/adr/<nnnn>-<slug>.md` | one decision each, in the shape of `assets/adr-template.md`, with the next free number |
 
-Create `docs/glossary.md` with the first term that the owner settles. Never put a glossary at the workspace root or in a repo.
+Create `docs/glossary.md` with the first term that the owner settles. Keep one glossary in the workspace, not in each repo, because one domain spans its repos.
 
 ## During a talk
 

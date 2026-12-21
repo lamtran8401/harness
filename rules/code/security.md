@@ -1,6 +1,6 @@
 ---
 paths:
-  - "**/*.{ts,tsx,js,jsx,mjs,cjs}"
+  - "**/*.{ts,tsx,js,jsx,mjs,cjs,rs,py,sql,sh}"
   - "**/Dockerfile*"
   - "**/k8s*/**"
 ---

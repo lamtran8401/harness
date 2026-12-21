@@ -17,8 +17,8 @@ approved: no
 
 ## Slices
 
-| Slice | Work | Proof |
-|---|---|---|
+| Slice | Repo | Files | Proof | Hours |
+|---|---|---|---|---|
 
 For research: findings or options, each with its source, and a recommendation.
 

@@ -19,6 +19,7 @@ HARNESS=$(cd "$(dirname "$0")/.." && pwd)
 
 created=0
 kept=0
+failed=0
 
 note() { printf '  %s %s\n' "$1" "$2"; }
 
@@ -74,7 +75,7 @@ if [ -e "$SETTINGS_FILE" ]; then
 elif NODE=$(find_node); then
   if [ "$DRY" = 1 ] || "$NODE" "$HARNESS/config/settings/merge-settings.mjs" --file "$SETTINGS_FILE" --with "$HARNESS/config/settings/workspace-settings.json" >/dev/null; then
     note "+" ".claude/settings.json"; created=$((created + 1))
-  else note "!" ".claude/settings.json failed"; fi
+  else note "!" ".claude/settings.json failed"; failed=$((failed + 1)); fi
 else
   note "!" ".claude/settings.json skipped: node not found"
 fi
@@ -93,3 +94,4 @@ else
 fi
 
 echo "Done: $created added, $kept kept."
+[ "$failed" = 0 ] || { echo "$failed step failed" >&2; exit 1; }

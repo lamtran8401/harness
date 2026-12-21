@@ -12,7 +12,7 @@ id: <id>
 
 ## Acceptance criteria
 
-- **<short name>:** <one behaviour that a user or a caller sees>. (<source>)
+- [ADD] **<short name>:** <one behaviour that a user or a caller sees>. (<source>)
 
 For research: the question, what is enough to decide, and how we judge the options.
 

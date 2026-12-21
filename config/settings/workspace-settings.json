@@ -19,7 +19,17 @@
       "Bash(cargo test*)",
       "Bash(cargo clippy*)",
       "Bash(cargo fmt*)",
-      "Bash(cargo build*)"
+      "Bash(cargo build*)",
+      "Bash(ste-check *)",
+      "Bash(node --test *)",
+      "Bash(claude plugin validate*)",
+      "Bash(pnpm test*)",
+      "Bash(pnpm typecheck*)",
+      "Bash(pnpm lint)",
+      "Bash(pnpm -r run lint)",
+      "Bash(pnpm -r run format:check)",
+      "Bash(pnpm -r run typecheck)",
+      "Bash(pnpm -r run test*)"
     ],
     "ask": [
       "Bash(git commit *)",

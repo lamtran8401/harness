@@ -1,6 +1,6 @@
 ---
 name: change-report
-description: Writes the report that the engineer reads before the code of a finished change - what changed, the files in the order to read them, the structure, the tidy result, the decisions with impact and their reasons, and the guesses. Use at the end of each change, or when the owner says "report", "what did you change" or "how do I review this".
+description: Writes the report that the engineer reads before the code of a finished change. Use at the end of each change, or when the owner says "report", "what did you change" or "how do I review this".
 ---
 
 # Change report
@@ -28,4 +28,4 @@ A decision has impact when it changes a contract or a data model, adds a module,
 - **Other options**: what you weighed, and why not.
 - **To undo**: what it takes to go another way.
 
-Ask the owner before the code when such a decision is open and expensive to undo. The owner confirms or rejects each one after the report. A confirmed decision goes to the `spec.md` of the item. A decision that shapes the repo for longer also gets an ADR in `docs/adr/` (skill `domain-modeling`), and `ARCHITECTURE.md` links it.
+Ask the owner before the code when such a decision is open and expensive to undo. The owner confirms or rejects each one after the report. A confirmed decision goes to the `spec.md` of the item, or for size S to "Questions and guesses" of `progress.md`. A decision that shapes the repo for longer also gets an ADR in `docs/adr/` (skill `domain-modeling`). `ARCHITECTURE.md` names it by its workspace path as text, because the repo can be cloned alone.

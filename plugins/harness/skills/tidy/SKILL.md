@@ -1,6 +1,6 @@
 ---
 name: tidy
-description: Rereads the code that a change touched and the code next to it, finds copies and misplaced code, and fixes what the change made worse before it is handed in. Use before the last commit of a change, or when the owner says "tidy", "clean up what you touched" or "look for copies".
+description: Checks the code that a change touched against `ARCHITECTURE.md` and the rest of the repo, for copies and misplaced code, and fixes them. Use before the last commit of a change, or when the owner says "tidy" or "look for copies". For a general clean-up of a diff, the built-in `/simplify` fits.
 ---
 
 # Tidy

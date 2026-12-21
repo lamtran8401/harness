@@ -19,7 +19,7 @@ Goal: the cause of the bug is known and shown, a regression test locks the fix, 
 
 - The first signal passes, and the regression test passes.
 - No debug log and no throwaway script is left.
-- The commit message names the cause that the evidence showed.
+- When the owner asks for the commit, its message names the cause that the evidence showed.
 
 ## Gotchas
 

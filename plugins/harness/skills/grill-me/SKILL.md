@@ -9,7 +9,7 @@ Goal: the owner and you agree on each decision that the idea depends on, and not
 
 ## How
 
-- Lay the idea out as a tree of decisions: a choice opens the choices that depend on it. Each round asks every decision whose parents are settled, and none whose answer depends on another question of the same round.
+- Lay the idea out as a tree of decisions: a choice opens the choices that depend on it. Each round asks up to 4 decisions whose parents are settled, the most blocking first, and none whose answer depends on another question of the same round.
 - Before a round, state in the chat the facts that its questions rest on, as a short table. A fact that the files or the tools can give is your job: look it up, or send a helper agent. Never ask the owner for it.
 - Ask with AskUserQuestion. Put the recommended answer first, and give the trade-off of each option in one sentence. Each question names its subject, because the owner sees only the dialog.
 - After each answer, redraw the tree, and ask the decisions that the answer opened.
@@ -26,5 +26,4 @@ Use a table for decisions that share fields, and a tree for decisions that depen
 
 ## Gotchas
 
-- A round of 10 questions tires the owner. When a round holds more than 4, ask the 4 that block the most, and keep the rest for the next call.
 - An answer can make an earlier decision wrong. Reopen it, and say why.

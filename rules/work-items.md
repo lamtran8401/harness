@@ -19,7 +19,7 @@ An item folder holds at most five Markdown files, and the size of the item decid
 
 ## Size and kind
 
-The first skill that touches an item writes `kind` and `size` in the front matter of `intent.md`, with the reason in one line, and tells the owner, who can change both.
+The first skill that touches an item writes `kind` and `size` in the front matter of `intent.md`, with the reason in one line. It tells the owner, who can change both.
 
 | Size | When | Files |
 |---|---|---|
@@ -66,7 +66,7 @@ How the code works today and how the work goes. The skill `plan` holds the metho
 
 ## progress.md
 
-The first file that a new session reads. It holds the current state, not a log: when a slice or a step is done, its record shrinks to a few lines, and the change report of the item replaces the records of its slices.
+The first file that a new session reads. It holds the current state, not a log. When a slice or a step is done, its record shrinks to a few lines. The change report of the item replaces the records of its slices.
 
 ```markdown
 # <id> · Progress

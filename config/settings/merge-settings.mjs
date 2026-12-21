@@ -92,8 +92,14 @@ const backup = (target) => {
 
 const loadRecommended = () => JSON.parse(readFileSync(new URL('./user-settings.json', import.meta.url), 'utf8'))
 
+// a template must exist: a missing one would merge nothing and still report success
+const readTemplate = (file) => {
+  if (!existsSync(file)) throw new Error(`template not found: ${file}`)
+  return JSON.parse(readFileSync(file, 'utf8'))
+}
+
 // the given templates, or the user template when none is given
-const loadTemplate = (extras = []) => (extras.length > 0 ? extras.reduce((template, file) => mergeSettings(template, readJson(resolve(file), {})), {}) : loadRecommended())
+const loadTemplate = (extras = []) => (extras.length > 0 ? extras.reduce((template, file) => mergeSettings(template, readTemplate(resolve(file))), {}) : loadRecommended())
 
 const total = (added) => (added.keys?.length ?? 0) + (added.env?.length ?? 0) + PERMISSION_LISTS.reduce((sum, list) => sum + (added.permissions?.[list]?.length ?? 0), 0)
 
@@ -174,4 +180,11 @@ const main = () => {
 
 // realpath on both sides, so a call through a symlink such as ~/.claude/harness still runs
 const isMain = process.argv[1] && realpathSync(resolve(process.argv[1])) === realpathSync(fileURLToPath(import.meta.url))
-if (isMain) main()
+if (isMain) {
+  try {
+    main()
+  } catch (error) {
+    console.error(`settings: ${error instanceof Error ? error.message : error}`)
+    process.exitCode = 1
+  }
+}

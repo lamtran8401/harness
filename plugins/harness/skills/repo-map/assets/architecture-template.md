@@ -1,6 +1,6 @@
 # Architecture
 
-<One sentence: what the repo is, and its apps, such as "a NestJS API in `apps/api` and a Next.js web app in `apps/web`, in one pnpm workspace".> Keep this file current: a change that adds a module, a shared file or a package updates it in the same commit.
+<One sentence: what the repo is, and its apps, such as "a NestJS API in `apps/api` and a Next.js web app in `apps/web`, in one pnpm workspace".>
 
 ## Parts
 
@@ -11,16 +11,16 @@
 
 ## Shared code
 
-- <Where shared checks, helpers or base classes live, such as `apps/api/src/common/`.> Extract shared code at its second use, next to the code that uses it.
+- <Where shared checks, helpers or base classes live, such as `apps/api/src/common/`.>
 - A stored entity changes in one place. Do not copy its fields by hand to change one field.
 - A type or a list of values that two apps use lives once, in <the shared package>. The first change that needs one creates it.
 
 ## Decisions
 
-- <A decision with impact, with a link to its ADR in `docs/adr/`.>
+- <A decision with impact, and its ADR by the workspace path `docs/adr/<file>`.>
 
 ## Commands
 
 <Install, test, typecheck and lint commands of the repo, and the command of the `verify` skill.>
 
-The lint config enforces the mechanical rules of `code-style`. It sets no `any`, no ts comments and no `console`. A function has a complexity of 8, 40 lines, a depth of 2 and 3 parameters. It bans a nested ternary and an `else` after `return`, and it asks for type imports, named exports and no unused code.
+<The lint and format config files, and which rules of `code-style` they enforce. When none, write "none: the rule `code-style` holds".>

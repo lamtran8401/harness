@@ -1,11 +1,14 @@
 {
   "name": "local",
-  "owner": { "name": "Workspace owner" },
+  "description": "Personal harness: guard hook, agents, skills and rules",
+  "owner": {
+    "name": "Lam"
+  },
   "plugins": [
     {
       "name": "harness",
       "source": "./plugins/harness",
-      "description": "Guard hook, role agents and skills for repeated actions"
+      "description": "Guard hook, agents and skills for AI-assisted engineering"
     }
   ]
 }

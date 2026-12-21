@@ -4,7 +4,7 @@ These rules hold for code comments, error messages, test names, documents, commi
 
 - Put the answer first, and keep it short.
 - Write the current fact: how it works today. Git and the pull request keep the story.
-- Use words that a stranger knows. A label such as "option 2" means nothing to a reader who was not in the chat; name the thing, and define a new word once.
+- Use words that a stranger knows. A label such as "option 2" means nothing to a reader who was not in the chat. Name the thing, and define a new word once.
 
 ## Simplified Technical English
 
@@ -24,4 +24,4 @@ Files, code comments, commit messages and the text of a PR follow Simplified Tec
 - A document holds the current state. When a part is done, replace its record with a summary of a few lines, and move a long record to `docs/references/<topic>.md`.
 - Use a table for items that share fields, and a list for steps or parallel points.
 - Link to a source instead of a copy of it. Do not open by repeating the title, or close by repeating the body.
-- Add a panel ("In short", "Good to know" or "Watch out") only when a reader who scans gains from it: 3 sentences or fewer, and 3 panels or fewer for each document.
+- Add a panel ("In short", "Good to know" or "Watch out") only when a reader who scans gains from it. A panel has 3 sentences or fewer, and a document has 3 panels or fewer.

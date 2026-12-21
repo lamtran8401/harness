@@ -1,6 +1,7 @@
 #!/bin/sh
 # Installs, updates, checks and removes the harness for the user. Safe to run again.
-# Usage: ./install.sh [install | update | status | clean | reinstall] [--full] [--yes] [--dry-run]
+# Usage: ./install.sh [install | update | status | clean | reinstall | scaffold [folder]] [--full] [--yes] [--dry-run]
+# `doctor` is another name for `status`.
 # With no command on a terminal, it shows a menu. State and log: ~/.claude/harness-state/
 set -u
 
@@ -118,16 +119,18 @@ install_plugin() {
   head_ "Plugin"
   if has_marketplace "$MARKETPLACE"; then
     marketplace_is_here "$MARKETPLACE" || { bad "marketplace '$MARKETPLACE' exists and points to another folder; run: claude plugin marketplace remove $MARKETPLACE"; return 1; }
-    run claude plugin marketplace update "$MARKETPLACE" >/dev/null 2>&1
-    ok "marketplace '$MARKETPLACE' up to date"
+    if run claude plugin marketplace update "$MARKETPLACE" >/dev/null 2>&1; then ok "marketplace '$MARKETPLACE' up to date"
+    else bad "marketplace '$MARKETPLACE' did not update; run: claude plugin marketplace update $MARKETPLACE"; return 1; fi
   else
-    run claude plugin marketplace add "$HARNESS" && ok "marketplace '$MARKETPLACE' added" && log "added marketplace $MARKETPLACE"
+    if run claude plugin marketplace add "$HARNESS"; then ok "marketplace '$MARKETPLACE' added"; log "added marketplace $MARKETPLACE"
+    else bad "marketplace '$MARKETPLACE' was not added"; return 1; fi
   fi
   if has_plugin "$PLUGIN"; then
-    run claude plugin update "$PLUGIN" >/dev/null 2>&1
-    ok "$PLUGIN already installed"
+    if run claude plugin update "$PLUGIN" >/dev/null 2>&1; then ok "$PLUGIN up to date"
+    else bad "$PLUGIN did not update; run: claude plugin update $PLUGIN"; return 1; fi
   else
-    run claude plugin install "$PLUGIN" --scope user && ok "$PLUGIN installed" && log "installed $PLUGIN"
+    if run claude plugin install "$PLUGIN" --scope user; then ok "$PLUGIN installed"; log "installed $PLUGIN"
+    else bad "$PLUGIN was not installed"; return 1; fi
   fi
 }
 
@@ -157,21 +160,24 @@ install_links() {
   head_ "Rules and path"
   run mkdir -p "$RULES"
   backup_old_rules
-  make_link "$RULES_LINK" "$HARNESS/rules" "rules"
+  links_failed=0
+  make_link "$RULES_LINK" "$HARNESS/rules" "rules" || links_failed=1
   # the rules, agents and skills name this fixed path, so the folder can sit anywhere
-  make_link "$ALIAS_LINK" "$HARNESS" "path"
+  make_link "$ALIAS_LINK" "$HARNESS" "path" || links_failed=1
   # the writing rule and the agents run `ste-check <file>`, so the command must not depend on where the folder sits
   run mkdir -p "$HOME/.local/bin"
-  make_link "$COMMAND_LINK" "$HARNESS/tools/ste-check/ste-check.sh" "command"
+  make_link "$COMMAND_LINK" "$HARNESS/tools/ste-check/ste-check.sh" "command" || links_failed=1
   case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) warn "~/.local/bin is not in PATH; add it so that ste-check runs" ;; esac
+  return "$links_failed"
 }
 
 install_settings() {
   head_ "General settings"
   say "  Adds the status line, the attribution and the env values to the user settings. Never removes or rewrites a value of yours."
   if ask "Merge them into the settings file in ~/.claude (a backup is saved first)?"; then
-    if [ "$DRY" = 1 ]; then "$NODE" "$HARNESS/config/settings/merge-settings.mjs" --dry-run; else "$NODE" "$HARNESS/config/settings/merge-settings.mjs"; fi
-    log "merged settings"
+    if [ "$DRY" = 1 ]; then flag=--dry-run; else flag=""; fi
+    if "$NODE" "$HARNESS/config/settings/merge-settings.mjs" $flag; then log "merged settings"
+    else bad "the settings merge failed; read the lines above"; return 1; fi
   else warn "settings not merged"; fi
 }
 
@@ -185,12 +191,14 @@ record_state() {
 
 do_install() {
   preflight || return 1
-  install_plugin
-  install_links
-  install_settings
+  failed=0
+  install_plugin || failed=1
+  install_links || failed=1
+  install_settings || failed=1
+  if [ "$failed" = 1 ]; then bad "a step failed; read the lines above, then run ./install.sh status"; return 1; fi
   record_state
   head_ "Done"
-  say "  The permission rules live in the settings file of each workspace. Run tools/scaffold.sh [folder] to create it."
+  say "  The permission rules live in the settings file of each workspace. Run ./install.sh scaffold [folder] to create it."
   say "  Start a new Claude Code session, or run /reload-plugins in an open one."
   say "  Check the result with: ./install.sh status"
 }
@@ -215,9 +223,13 @@ check() { # check <label> <command...>
   if "$@" >/dev/null 2>&1; then ok "$label"; else bad "$label"; CHECK_FAILS=$((CHECK_FAILS + 1)); fi
 }
 
+# the guard must block a secret for the right reason and let a plain read through; exit 2 alone also means "no bun"
 guard_blocks_secret() {
-  printf '{"tool_name":"Read","tool_input":{"file_path":"%s/.ssh/id_rsa"},"cwd":"/tmp"}' "$HOME" | env -i HOME="$HOME" PATH=/usr/bin:/bin sh "$HARNESS/plugins/harness/hooks/run-guard.sh" >/dev/null 2>&1
-  [ $? -eq 2 ]
+  guard="$HARNESS/plugins/harness/hooks/run-guard.sh"
+  reason=$(printf '{"tool_name":"Read","tool_input":{"file_path":"%s/.ssh/id_rsa"},"cwd":"/tmp"}' "$HOME" | env -i HOME="$HOME" PATH=/usr/bin:/bin sh "$guard" 2>&1 >/dev/null)
+  [ $? -eq 2 ] || return 1
+  case $reason in *secret*) ;; *) return 1 ;; esac
+  printf '{"tool_name":"Read","tool_input":{"file_path":"%s/README.md"},"cwd":"/tmp"}' "$HARNESS" | env -i HOME="$HOME" PATH=/usr/bin:/bin sh "$guard" >/dev/null 2>&1
 }
 
 statusline_renders() {
@@ -312,7 +324,7 @@ clear_screen() { [ -t 1 ] && printf '\033[H\033[2J\033[3J'; }
 # one line that shows the state of each part, drawn at the top of the menu
 summary_line() {
   plugin="no"; has_plugin "$PLUGIN" && plugin="yes"
-  links="no"; link_points_to "$RULES_LINK" "$HARNESS/rules" && link_points_to "$ALIAS_LINK" "$HARNESS" && links="yes"
+  links="no"; link_points_to "$RULES_LINK" "$HARNESS/rules" && link_points_to "$ALIAS_LINK" "$HARNESS" && link_points_to "$COMMAND_LINK" "$HARNESS/tools/ste-check/ste-check.sh" && links="yes"
   settings="no"; [ -n "$NODE" ] && "$NODE" "$HARNESS/config/settings/merge-settings.mjs" --status >/dev/null 2>&1 && settings="yes"
   printf '  plugin: %s   links: %s   settings: %s   version: %s\n' "$plugin" "$links" "$settings" "$(plugin_version)"
 }
@@ -348,10 +360,10 @@ menu() {
       1) do_install ;;
       2) do_update ;;
       3) do_status ;;
-      4) FULL=0 do_clean ;;
-      5) FULL=1 do_clean ;;
-      6) FULL=0 do_clean && do_install ;;
-      7) DRY=1 do_install ;;
+      4) FULL=0; do_clean ;;
+      5) FULL=1; do_clean; FULL=0 ;;
+      6) FULL=0; do_clean && do_install ;;
+      7) old_dry=$DRY; DRY=1; do_install; DRY=$old_dry ;;
       8) do_scaffold ;;
     esac
     pause
