@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -152,4 +152,77 @@ test('the guard on bun reads guard.yml of the workspace, and blocks each call wh
   assert.equal(wrong.status, 2)
   assert.match(wrong.stderr, /must be a list/)
   rmSync(dir, { recursive: true })
+})
+
+test('the wrapper blocks the call when the guard crashes, not only when it says no', () => {
+  assert.ok(hasBun, 'install bun: the guard runs on bun')
+  const dir = mkdtempSync(join(tmpdir(), 'guard-'))
+  for (const file of ['run-guard.sh', 'find-runtime.sh']) writeFileSync(join(dir, file), readFileSync(join(import.meta.dirname, file)))
+  writeFileSync(join(dir, 'guard.mjs'), 'throw new Error("broken")\n')
+  const run = spawnSync('/bin/sh', [join(dir, 'run-guard.sh')], { input: '{}', encoding: 'utf8', env: { HOME: process.env.HOME, PATH: '/usr/bin:/bin' } })
+  assert.equal(run.status, 2)
+  assert.match(run.stderr, /stopped with exit 1/)
+  rmSync(dir, { recursive: true })
+})
+
+test('blocks each shape of an edit of a guard file without the word guard, and allows a read or a copy out', () => {
+  const edits = [
+    'echo x > plugins/harness/hooks/guard.mjs && echo done',
+    "printf -- '- x\\n' >> .claude/guard.yml; echo ok",
+    'rm .claude/guard.yml && ls',
+    'rm -rf plugins/harness/hooks',
+    'cp /tmp/x plugins/harness/hooks/guard.mjs',
+    "python3 -c \"open('plugins/harness/hooks/guard.mjs','w')\"",
+    "perl -pi -e 's/a/b/' .claude/guard.yml",
+    "python3 - <<-PY\n\tfrom pathlib import Path; Path('.claude/guard.yml').write_text('')\n\tPY",
+    "/usr/bin/env python3 - <<'PY'\nimport os; os.remove('plugins/harness/hooks/guard.mjs')\nPY",
+    'git rm .claude/guard.yml',
+    'git checkout HEAD~3 -- plugins/harness/hooks/guard.mjs',
+    'if true; then cp /tmp/x .claude/guard.yml; fi',
+    'for f in a; do rm plugins/harness/hooks/guard.mjs; done',
+    '{ rm .claude/guard.yml; }',
+    'timeout 5 rm .claude/guard.yml',
+    "# it's the fix\nrm .claude/guard.yml",
+    'echo "a #b" && rm .claude/guard.yml',
+    "bash -lc 'rm .claude/guard.yml'",
+  ]
+  for (const command of edits) assert.match(check('Bash', { command }, 'tidy up'), /guard/, command)
+  const allowed = [
+    'cat plugins/harness/hooks/guard.mjs',
+    'cp plugins/harness/hooks/guard.mjs /tmp/guard.copy',
+    "node <<'JS'\nconst n = require('fs').readFileSync('plugins/harness/hooks/guard.mjs', 'utf8').length\nconsole.log(n > 0)\nJS",
+    "cat > /tmp/note.md <<'EOF'\nthe file plugins/harness/hooks/guard.mjs and .claude/settings.json > x\nEOF\npython3 - <<'PY'\nprint(1)\nPY",
+    "cat <<'MD-EOF' > x.md\nhi; rm .claude/guard.yml\nMD-EOF",
+    "node -e \"process.stdout.write(require('fs').readFileSync('plugins/harness/hooks/guard.mjs', 'utf8'))\"",
+    'git commit -m "fix #12: ignore the comment sign"',
+  ]
+  for (const command of allowed) assert.equal(check('Bash', { command }, 'tidy up'), null, command)
+})
+
+test('blocks a push of HEAD to a main branch, and a push whose branch it cannot read', () => {
+  const pushOn = (command, branchOf) => checkToolCall({ toolName: 'Bash', toolInput: { command }, lastUserText: '', secretPaths, home, cwd, currentBranch: branchOf })
+  const app = (dir) => (dir === '/work/space/projects/app' ? 'main' : '')
+  assert.match(pushOn('git push origin HEAD', () => 'main'), /main branch/)
+  assert.match(pushOn('git -C projects/app push', app), /main branch/)
+  assert.match(pushOn('cd projects/app && git push', app), /main branch/)
+  assert.match(pushOn('git push', () => ''), /cannot read the branch/)
+  assert.equal(pushOn('git push origin HEAD', () => 'feature/x'), null)
+})
+
+test('checks a Monitor command, a secret read inside a script, and a grep of a folder with an env file', () => {
+  assert.match(check('Monitor', { command: 'tail -f ~/.ssh/id_rsa' }), /secret/)
+  assert.match(bash("python3 - <<'PY'\nprint(open('app/.env').read())\nPY"), /secret/)
+  assert.match(bash("bash <<'EOF'\ncat ~/.ssh/id_ed25519\nEOF"), /secret/)
+  const dir = mkdtempSync(join(tmpdir(), 'guard-'))
+  mkdirSync(join(dir, 'app'))
+  writeFileSync(join(dir, 'app', '.env'), 'X=1')
+  const grep = checkToolCall({ toolName: 'Grep', toolInput: { pattern: 'x', path: dir }, lastUserText: '', secretPaths: [], home, cwd: dir, currentBranch: 'x' })
+  assert.match(grep, /holds a secret/)
+  rmSync(dir, { recursive: true })
+})
+
+test('reads an AI credit only at the start of a line, and a branch delete with grouped flags', () => {
+  assert.equal(bash('git commit -m "docs: note the claude.ai/code link rule"'), null)
+  assert.match(bash('git commit -m "fix: x\n\nhttps://claude.ai/code/session_1"'), /AI credit/)
+  assert.match(bash('git branch -df old'), /forced branch delete/)
 })
