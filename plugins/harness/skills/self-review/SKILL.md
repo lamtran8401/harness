@@ -12,6 +12,7 @@ Goal: the owner reads the code once, and fast.
 3. Read the diff as a developer who sees it for the first time. Where you must stop to guess, rename the thing or move it back into the flow. Remove each function, type and comment that says nothing new.
 4. Read each part that touches money, data, access or concurrency once more. Ask what happens on a second call, on two calls at once, and for another customer.
 5. For each new test, break the code once, see the test fail, and restore the code.
+6. When the change has a frame, start the agent `harness:verifier` once. Give it the path of `task.md` and the commit of the frame. Fix what it finds below the frame, and run the checks again. A finding about the frame goes to the owner. Start no second round unless the owner asks.
 
 ## Report
 
@@ -19,4 +20,5 @@ Write it in the chat, in ten lines or fewer:
 
 - what works now, in one sentence
 - what to read first: the frame, then the high-risk parts, with one reason each
+- what the verifier found and you did not fix, with the reason
 - what you did not check, and each guess

@@ -19,7 +19,9 @@ Propose the level with one line of reason. The owner can change it.
 | 2 Compare | A new dependency, or a pattern that the repo does not show | Read the code of 2 or 3 candidates. Score them by the measures below. | `docs/references/<topic>.md` |
 | 3 Deep | A new service, a shared contract, security or a data model | Level 2 with up to 5 candidates, and a test of the top option. | the file of level 2, and a decision record in `docs/adr/` |
 
-Never add a candidate or raise the level without the owner. Do the reading yourself. At level 3, one general-purpose agent can read each candidate, when the owner agrees to the cost.
+Never add a candidate or raise the level without the owner.
+
+Read a short source yourself. When the reading is large, such as the code of a candidate, start the agent `harness:researcher`, so that the main session stays clean. It writes its findings to `docs/references/<topic>.md`. At level 3, one researcher can read each candidate and write its own file, when the owner agrees to the cost. The recommendation is always yours.
 
 ## Research the problem first
 

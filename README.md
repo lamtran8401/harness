@@ -1,6 +1,6 @@
 # Harness
 
-A thin layer of personal instructions for AI-assisted engineering with Claude Code. It is not an agent framework. It holds the rules the owner wants in every workspace, a few guards that block unsafe calls, and skills for actions that repeat.
+A thin layer of personal instructions for AI-assisted engineering with Claude Code. It is not an agent framework. It holds the rules the owner wants in every workspace, a few guards that block unsafe calls, skills for actions that repeat, and three agents that work in a fresh context.
 
 A workspace keeps only its own facts: its `CLAUDE.md`, its own rules and the skills that know its pull request shape.
 
@@ -13,11 +13,11 @@ The owner decides the shape of a change in real code, before the agent writes th
 | 1 Intent | Owner | States the goal. The agent reads the code and challenges the request once |
 | 2 Frame | Owner | The skill `draft-frame` writes the frame in the real files and stops. The owner edits it, then commits it or says "ok, build" |
 | 3 Leaf | Agent | Builds one scenario at a time under the frame, from a red test to a green one |
-| 4 Check | Agent | The skill `self-review` runs the checks, compares the code with the frame and reports |
+| 4 Check | Agent | The skill `self-review` runs the checks and compares the code with the frame. Then the agent `verifier` checks the change once, in a fresh context, and the builder fixes what it finds |
 | 5 Review | Owner | Reads the frame, then the parts with high risk, then the rest |
 | 6 Learn | Agent | A correction that comes twice becomes a type, a lint rule or a test |
 
-A change that adds or changes no type, flow or module has no frame, and the agent builds it at once.
+A change that adds or changes no type, flow or module has no frame. The agent builds it at once, and the `verifier` does not run.
 
 ## What it holds
 
@@ -26,6 +26,7 @@ A change that adds or changes no type, flow or module has no frame, and the agen
 | Rules | `rules/` | `workflow.md` and `writing.md` load at the start of each session. `code.md` and `security.md` load with a TypeScript file, and `nestjs.md` with a NestJS file |
 | Guard | `plugins/harness/hooks/` | `guard.mjs` checks a tool call before it runs. `accepted-frames.mjs` knows an accepted frame, `secret-paths.mjs` the secrets and `guard.yml`, `search-excludes.mjs` what a search leaves out, `shell-words.mjs` splits a shell command, and `code-writes.mjs` finds the file that a script writes |
 | Skills | `plugins/harness/skills/` | On each change: `draft-frame`, `self-review`. When the work fits: `diagnosing-bugs`, `repo-map`. Only when the owner types the name, such as `/harness:challenge-idea`: `challenge-idea`, `map-decisions`, `research-method`, `domain-modeling`, `codebase-design` |
+| Agents | `plugins/harness/agents/` | `verifier` checks a change that has a frame, once after `self-review`. `researcher` reads primary sources and writes one file in `docs/references/`. `docs-reviewer` reviews documents and runs only when the owner asks for it, such as with `@agent-harness:docs-reviewer` |
 | Config | `config/` | The recommended settings with their merge script, and a status line |
 | Tools | `tools/` | `ste-check`, a checker for English text. `scaffold.sh`, which creates the folders and files of a workspace. `skill-trigger`, a test that a skill loads from its usual prompts |
 | Docs | `docs/` | The research behind the rules `code.md` (`code-style-sources.md`) and `security.md` (`secure-coding-sources.md`) |
