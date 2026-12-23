@@ -10,8 +10,11 @@ const hasClaude = spawnSync('claude', ['--version']).status === 0
 const finder = join(import.meta.dirname, '..', 'plugins', 'harness', 'hooks', 'find-runtime.sh')
 const bun = spawnSync('sh', ['-c', `. '${finder}' && find_bun`], { encoding: 'utf8' }).stdout.trim()
 
+// bun 1.3 and older ignore the option `skip` of node:test
+const testInstall = hasClaude && bun ? test : test.skip
+
 // one owner journey: install, check, install again, then clean everything, all in a throwaway HOME
-test('install, status, a second install and clean --full leave the home as it was', { skip: (!hasClaude && 'claude is not installed') || (!bun && 'bun is not installed') }, () => {
+testInstall('install, status, a second install and clean --full leave the home as it was', () => {
   const home = mkdtempSync(join(tmpdir(), 'install-'))
   mkdirSync(join(home, '.claude', 'rules'), { recursive: true })
   const settingsFile = join(home, '.claude', 'settings.json')
