@@ -17,6 +17,10 @@ test('install, status, a second install and clean --full leave the home as it wa
   const settingsFile = join(home, '.claude', 'settings.json')
   writeFileSync(settingsFile, JSON.stringify({ model: 'opus', permissions: { allow: ['Bash(ls *)'] } }))
   writeFileSync(join(home, '.claude', 'rules', 'writing.md'), 'my old rule')
+  writeFileSync(join(home, '.claude', 'CLAUDE.md'), 'my own instructions')
+  mkdirSync(join(home, '.local', 'bin'), { recursive: true })
+  const oldCommand = join(home, '.local', 'bin', 'ste-check')
+  symlinkSync('/gone/harness/tools/ste-check/ste-check.sh', oldCommand)
   // the status check runs the guard with a bare PATH, where only ~/.bun can hold bun
   mkdirSync(join(home, '.bun', 'bin'), { recursive: true })
   if (bun) symlinkSync(bun, join(home, '.bun', 'bin', 'bun'))
@@ -30,6 +34,8 @@ test('install, status, a second install and clean --full leave the home as it wa
   assert.equal(settings().model, 'opus')
   assert.equal(existsSync(join(home, '.claude', 'rules', 'writing.md')), false, 'the old rule moves to a backup')
 
+  assert.throws(() => lstatSync(oldCommand), 'the command of an older version is gone')
+
   const status = install('status')
   assert.equal(status.status, 0, status.stdout)
 
@@ -39,6 +45,7 @@ test('install, status, a second install and clean --full leave the home as it wa
 
   assert.equal(install('clean', '--full').status, 0)
   assert.equal(existsSync(join(home, '.claude', 'harness')), false)
+  assert.equal(readFileSync(join(home, '.claude', 'CLAUDE.md'), 'utf8'), 'my own instructions')
   assert.equal(settings().statusLine, undefined)
   assert.equal(settings().env, undefined)
   assert.deepEqual(settings().permissions, { allow: ['Bash(ls *)'] }, 'the install never touched the rules of the owner')

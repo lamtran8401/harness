@@ -46,9 +46,7 @@ keep_dir() { # a folder that git can track
 echo "Workspace: $ROOT$([ "$DRY" = 1 ] && echo ' (dry run)')"
 
 keep_dir projects
-keep_dir works/backlog
-keep_dir works/in-progress
-keep_dir works/done
+keep_dir tasks
 keep_dir docs/references
 keep_dir docs/adr
 keep_dir .claude/rules

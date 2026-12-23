@@ -10,7 +10,7 @@ CLAUDE_DIR="$HOME/.claude"
 RULES="$CLAUDE_DIR/rules"
 RULES_LINK="$RULES/harness"
 ALIAS_LINK="$CLAUDE_DIR/harness"
-COMMAND_LINK="$HOME/.local/bin/ste-check"
+OLD_COMMAND_LINK="$HOME/.local/bin/ste-check"
 STATE_DIR="$CLAUDE_DIR/harness-state"
 STATE="$STATE_DIR/state"
 LOG="$STATE_DIR/install.log"
@@ -79,11 +79,12 @@ link_points_to() { [ -L "$1" ] && [ "$(readlink "$1")" = "$2" ]; }
 
 plugin_version() { sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$HARNESS/plugins/harness/.claude-plugin/plugin.json" | head -1; }
 
-has_marketplace() { claude plugin marketplace list 2>/dev/null | grep -q "❯ $1\$"; }
+# the list marks each entry with ❯, or with > in a terminal that has no such sign
+has_marketplace() { claude plugin marketplace list 2>/dev/null | grep -qE "(❯|>) $1\$"; }
 
-marketplace_is_here() { claude plugin marketplace list 2>/dev/null | grep -A1 "❯ $1\$" | grep -q "$HARNESS"; }
+marketplace_is_here() { claude plugin marketplace list 2>/dev/null | grep -EA1 "(❯|>) $1\$" | grep -q "$HARNESS"; }
 
-has_plugin() { claude plugin list 2>/dev/null | grep -q "❯ $1\$"; }
+has_plugin() { claude plugin list 2>/dev/null | grep -qE "(❯|>) $1\$"; }
 
 install_jq() {
   case "$(uname -s)-$(uname -m)" in
@@ -155,18 +156,22 @@ make_link() { # make_link <link> <target> <label>
   run ln -sfn "$target" "$link" && ok "$label: $link -> $target" && log "linked $link -> $target"
 }
 
+# removes what an older version of the harness linked and this one does not have
+remove_old_command() {
+  case $(readlink "$OLD_COMMAND_LINK" 2>/dev/null) in
+    */tools/ste-check/ste-check.sh) run rm "$OLD_COMMAND_LINK" && ok "removed the old command $OLD_COMMAND_LINK" && log "removed link $OLD_COMMAND_LINK" ;;
+  esac
+}
+
 install_links() {
   head_ "Rules and path"
   run mkdir -p "$RULES"
   backup_old_rules
   links_failed=0
   make_link "$RULES_LINK" "$HARNESS/rules" "rules" || links_failed=1
-  # the rules, agents and skills name this fixed path, so the folder can sit anywhere
+  # the user settings name this fixed path for the status line, so the folder can sit anywhere
   make_link "$ALIAS_LINK" "$HARNESS" "path" || links_failed=1
-  # the writing rule and the agents run `ste-check <file>`, so the command must not depend on where the folder sits
-  run mkdir -p "$HOME/.local/bin"
-  make_link "$COMMAND_LINK" "$HARNESS/tools/ste-check/ste-check.sh" "command" || links_failed=1
-  case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) warn "~/.local/bin is not in PATH; add it so that ste-check runs" ;; esac
+  remove_old_command
   return "$links_failed"
 }
 
@@ -248,7 +253,6 @@ do_status() {
   check "plugin $PLUGIN installed" has_plugin "$PLUGIN"
   check "rules link $RULES_LINK" link_points_to "$RULES_LINK" "$HARNESS/rules"
   check "path link $ALIAS_LINK" link_points_to "$ALIAS_LINK" "$HARNESS"
-  check "command link $COMMAND_LINK" link_points_to "$COMMAND_LINK" "$HARNESS/tools/ste-check/ste-check.sh"
   [ -n "$BUN" ] && check "general settings merged" "$BUN" "$HARNESS/config/settings/merge-settings.mjs" --status
   check "guard blocks a read of ~/.ssh with a bare PATH" guard_blocks_secret
   check "status line renders" statusline_renders
@@ -270,18 +274,19 @@ restore_old_rules() {
 
 do_clean() {
   if [ "$FULL" = 1 ]; then head_ "Clean (full)"; else head_ "Clean (light)"; fi
-  say "  Removes: the plugin, the marketplace, the rules link, the path link and the ste-check command."
+  say "  Removes: the plugin, the marketplace, the rules link and the path link."
   [ "$FULL" = 1 ] && say "  Also: reverts the general settings that the install added, restores the old rules, removes the state (the log stays)."
   [ "$FULL" = 1 ] || say "  Keeps: your settings, the backups and the state. Run clean --full to remove those too."
-  say "  Never touches: the settings files of your workspaces."
+  say "  Never touches: your CLAUDE.md files and the settings files of your workspaces."
   ask "Continue?" || { warn "cancelled"; return 1; }
   has_plugin "$PLUGIN" && run claude plugin uninstall "$PLUGIN" --scope user && ok "removed $PLUGIN" && log "removed $PLUGIN"
   marketplace_is_here "$MARKETPLACE" && run claude plugin marketplace remove "$MARKETPLACE" && ok "removed marketplace '$MARKETPLACE'" && log "removed marketplace $MARKETPLACE"
-  for link in "$RULES_LINK:$HARNESS/rules" "$ALIAS_LINK:$HARNESS" "$COMMAND_LINK:$HARNESS/tools/ste-check/ste-check.sh"; do
+  for link in "$RULES_LINK:$HARNESS/rules" "$ALIAS_LINK:$HARNESS"; do
     path=${link%%:*}; target=${link#*:}
     if link_points_to "$path" "$target"; then run rm "$path" && ok "removed link $path" && log "removed link $path"
     elif [ -e "$path" ] || [ -L "$path" ]; then warn "kept $path: it does not point to this folder"; fi
   done
+  remove_old_command
   if [ "$FULL" = 1 ]; then
     if [ -z "$BUN" ]; then warn "bun not found; settings not reverted"
     elif [ "$DRY" = 1 ]; then "$BUN" "$HARNESS/config/settings/merge-settings.mjs" --revert --dry-run
@@ -321,7 +326,7 @@ clear_screen() { [ -t 1 ] && printf '\033[H\033[2J\033[3J'; }
 # one line that shows the state of each part, drawn at the top of the menu
 summary_line() {
   plugin="no"; has_plugin "$PLUGIN" && plugin="yes"
-  links="no"; link_points_to "$RULES_LINK" "$HARNESS/rules" && link_points_to "$ALIAS_LINK" "$HARNESS" && link_points_to "$COMMAND_LINK" "$HARNESS/tools/ste-check/ste-check.sh" && links="yes"
+  links="no"; link_points_to "$RULES_LINK" "$HARNESS/rules" && link_points_to "$ALIAS_LINK" "$HARNESS" && links="yes"
   settings="no"; [ -n "$BUN" ] && "$BUN" "$HARNESS/config/settings/merge-settings.mjs" --status >/dev/null 2>&1 && settings="yes"
   printf '  plugin: %s   links: %s   settings: %s   version: %s\n' "$plugin" "$links" "$settings" "$(plugin_version)"
 }
@@ -344,7 +349,7 @@ menu() {
     say "  5) Clean full: also revert settings and restore old rules"
     say "  6) Reinstall: clean, then install"
     say "  7) Dry run of install (change nothing)"
-    say "  8) Scaffold a workspace: the works/ and docs/ folders, guard.yml and the settings file"
+    say "  8) Scaffold a workspace: the tasks/ and docs/ folders, guard.yml and the settings file"
     say "  q) Quit"
     printf '\n  Choose: '
     read -r choice || return 0
