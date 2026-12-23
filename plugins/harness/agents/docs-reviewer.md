@@ -1,6 +1,6 @@
 ---
 name: docs-reviewer
-description: Reviews a change to rules, skills, agents, CLAUDE.md or documents for stale paths, duplicates and contradictions. Start it only when the owner asks for it by name. It never edits a file.
+description: Reviews a change to rules, skills, agents, CLAUDE.md or documents for stale paths, duplicates and contradictions. Use once at the end of a change that can break another file. Such a change renames, moves, adds or removes a rule, skill, agent, path or workflow step that other files name. Skip it for wording and for an edit inside one file.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
