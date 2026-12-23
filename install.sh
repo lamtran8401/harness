@@ -17,6 +17,8 @@ LOG="$STATE_DIR/install.log"
 MARKETPLACE=local
 PLUGIN=harness@local
 LEGACY_RULES="comments.md writing.md testing.md"
+# the first version that blocks a call when a hook times out
+CLAUDE_MINIMUM=2.1.295
 
 COMMAND=""
 FULL=0
@@ -100,9 +102,22 @@ install_jq() {
 
 # ---------- install ----------
 
+version_is_at_least() { # version_is_at_least <version> <minimum>
+  awk -v have="$1" -v need="$2" 'BEGIN { split(have, h, "."); split(need, n, "."); for (i = 1; i <= 3; i++) if (h[i] + 0 != n[i] + 0) exit (h[i] + 0 < n[i] + 0); exit 0 }'
+}
+
+# a warning and not a stop, because each other part of the harness works on an older version
+check_claude_version() {
+  version=$(claude --version 2>/dev/null | sed -n 's/^\([0-9][0-9.]*\).*/\1/p' | head -1)
+  if [ -z "$version" ]; then warn "cannot read the version of claude; the harness needs $CLAUDE_MINIMUM or later"
+  elif version_is_at_least "$version" "$CLAUDE_MINIMUM"; then ok "claude $version"
+  else warn "claude $version is older than $CLAUDE_MINIMUM: a guard that hangs lets the call through. Run: claude update"; fi
+}
+
 preflight() {
   head_ "Check the tools"
   command -v claude >/dev/null 2>&1 && ok "claude: $(command -v claude)" || { bad "claude is not in PATH; install Claude Code first"; return 1; }
+  check_claude_version
   if ! BUN=$(find_bun); then bad "bun not found (checked PATH, ~/.bun, /usr/local/bin, /opt/homebrew/bin, /usr/bin); the guard and the tools run on bun, and the guard blocks each tool call without it. Install it from https://bun.sh"; return 1; fi
   if "$BUN" -e 'process.exit(globalThis.Bun?.YAML ? 0 : 1)' 2>/dev/null; then ok "bun: $BUN"; else bad "bun at $BUN has no Bun.YAML; the guard needs bun 1.2.21 or later. Run: bun upgrade"; return 1; fi
   command -v git >/dev/null 2>&1 && ok "git" || warn "git not found; update needs it"
@@ -209,7 +224,8 @@ do_update() {
   head_ "Update"
   if command -v git >/dev/null 2>&1 && [ -d "$HARNESS/.git" ]; then
     if [ -n "$(git -C "$HARNESS" status --porcelain 2>/dev/null)" ]; then warn "the folder has local changes; skipped git pull"
-    elif ask "Run git pull --ff-only in $HARNESS?"; then run git -C "$HARNESS" pull --ff-only && log "git pull"
+    elif ask "Run git pull --ff-only in $HARNESS?"; then
+      if run git -C "$HARNESS" pull --ff-only; then log "git pull"; else bad "git pull failed; nothing was installed"; return 1; fi
     fi
   else warn "not a git folder; skipped git pull"; fi
   do_install
@@ -241,6 +257,7 @@ do_status() {
   head_ "Status of the harness at $HARNESS"
   CHECK_FAILS=0
   check "claude in PATH" command -v claude
+  command -v claude >/dev/null 2>&1 && check_claude_version
   BUN=$(find_bun) || BUN=""
   check "bun found for the guard (${BUN:-none})" test -n "$BUN"
   check "jq in PATH (status line)" command -v jq
