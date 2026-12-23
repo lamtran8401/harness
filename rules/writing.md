@@ -1,6 +1,6 @@
 # Writing
 
-- Write documents and pull requests in Vietnamese. Keep technical terms and business keywords in English. For comments, test names and commits, follow the repo.
+- Write everything that lives in a repo or on GitHub in English: documents, comments, test names, commits and pull requests. Write other documents in Vietnamese, and keep technical terms and business keywords in English.
 - Put the main point first. Write one idea in a sentence, in 25 words or fewer.
 - Use real names and numbers.
 - Write what is true now. Git keeps the history.
