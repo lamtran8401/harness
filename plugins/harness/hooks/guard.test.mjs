@@ -4,14 +4,15 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { checkToolCall, parseGuardList, rewriteToolCall } from './guard.mjs'
+import { checkToolCall, findQuestion, parseGuardList, rewriteToolCall } from './guard.mjs'
 
 const home = '/home/owner'
 const cwd = '/work/space'
 const secretPaths = ['/work/space/docs/secrets/', '/work/space/cloud-key.json', '/home/owner/.config/tool/', 'service-account.json']
 
-const check = (toolName, toolInput, lastUserText = '') => checkToolCall({ toolName, toolInput, lastUserText, secretPaths, home, cwd, currentBranch: 'feature/x' })
+const check = (toolName, toolInput) => checkToolCall({ toolName, toolInput, secretPaths, home, cwd, currentBranch: 'feature/x' })
 const bash = (command) => check('Bash', { command })
+const ask = (toolName, toolInput, dir = cwd) => findQuestion({ toolName, toolInput, home, cwd: dir })
 
 test('blocks reading an env file and allows its example', () => {
   assert.match(check('Read', { file_path: '/work/space/app/.env.local' }), /secret/)
@@ -64,12 +65,6 @@ test('blocks an edit of the Claude settings, and allows a read of them', () => {
   assert.equal(bash('cat .claude/settings.json'), null)
 })
 
-test('blocks the yolo skill unless the last owner message holds the word yolo', () => {
-  assert.match(check('Skill', { skill: 'harness:yolo' }, 'implement the rest'), /yolo/)
-  assert.equal(check('Skill', { skill: 'harness:yolo' }, 'yolo the rest of the plan'), null)
-  assert.equal(check('Skill', { skill: 'harness:build' }, 'implement the rest'), null)
-})
-
 test('exits 2 with the reason for a blocked call, and 0 for an allowed one', () => {
   const run = (input) =>
     spawnSync(process.execPath, [join(import.meta.dirname, 'guard.mjs')], { input: JSON.stringify(input), encoding: 'utf8' })
@@ -92,7 +87,7 @@ const withSecretFolder = (run) => {
   const toCall = (command, secretPaths = secrets, denyRules = ['Read(**/private.txt)', 'Read(~/.config/twg/**)']) => ({
     toolName: 'Bash',
     toolInput: { command },
-    lastUserText: '',
+   
     secretPaths,
     denyRules,
     home,
@@ -277,7 +272,7 @@ test('the hook answers a recursive grep with the edited command and no permissio
 const grepTool = (glob) => {
   const dir = mkdtempSync(join(tmpdir(), 'guard-'))
   writeFileSync(join(dir, '.env'), 'token')
-  const reason = checkToolCall({ toolName: 'Grep', toolInput: { pattern: 'token', glob }, lastUserText: '', secretPaths: [], home, cwd: dir, currentBranch: 'x' })
+  const reason = checkToolCall({ toolName: 'Grep', toolInput: { pattern: 'token', glob }, secretPaths: [], home, cwd: dir, currentBranch: 'x' })
   rmSync(dir, { recursive: true })
   return reason
 }
@@ -288,12 +283,63 @@ test('a Grep passes when its glob skips the secret file, and else names the glob
   assert.match(grepTool(undefined), /\.env.*glob "!\.env\*"/)
 })
 
-test('blocks an edit of the guard or of the secret list unless the owner says guard', () => {
-  assert.match(check('Write', { file_path: '/work/space/.claude/guard.yml' }, 'add a secret'), /guard/)
-  assert.match(bash('bun - <<EOF\nrequire("fs").writeFileSync(".claude/guard.yml", "")\nEOF'), /guard/)
-  assert.equal(bash('node <<EOF\nconsole.log(require("fs").readFileSync("plugins/harness/hooks/guard.mjs", "utf8").length)\nEOF'), null)
-  assert.match(check('Write', { file_path: '/h/harness/plugins/harness/hooks/guard.mjs' }, 'tidy up'), /guard/)
-  assert.equal(check('Edit', { file_path: '/h/harness/plugins/harness/hooks/guard.mjs' }, 'fix the guard false block'), null)
+test('asks before an edit of the guard or of the secret list, and not before a read', () => {
+  assert.match(ask('Write', { file_path: '/work/space/.claude/guard.yml' }), /guard/)
+  assert.match(ask('Edit', { file_path: '/h/harness/plugins/harness/hooks/guard.mjs' }), /guard/)
+  assert.match(ask('Bash', { command: 'bun - <<EOF\nrequire("fs").writeFileSync(".claude/guard.yml", "")\nEOF' }), /guard/)
+  assert.equal(ask('Bash', { command: 'node <<EOF\nconsole.log(require("fs").readFileSync("plugins/harness/hooks/guard.mjs", "utf8").length)\nEOF' }), null)
+  assert.equal(ask('Read', { file_path: '/h/harness/plugins/harness/hooks/guard.mjs' }), null)
+})
+
+const withFrameRepo = (run) => {
+  const dir = mkdtempSync(join(tmpdir(), 'frame-'))
+  const git = (...args) => spawnSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args])
+  mkdirSync(join(dir, 'returns'))
+  for (const file of ['return-order.types.ts', 'return-order.flow.ts', 'return-form.screen.tsx', 'refund.ts']) writeFileSync(join(dir, 'returns', file), 'export {}\n')
+  git('init', '-q')
+  git('add', '.')
+  git('commit', '-qm', 'frame')
+  run(dir)
+  rmSync(dir, { recursive: true })
+}
+
+test('asks before the first change of an accepted frame, by an edit or by a shell command', () => {
+  withFrameRepo((dir) => {
+    for (const file of ['return-order.types.ts', 'return-order.flow.ts', 'return-form.screen.tsx']) {
+      assert.match(ask('Edit', { file_path: join(dir, 'returns', file) }, dir) ?? '', /accepted frame/, file)
+    }
+    const changes = [
+      "sed -i 's/a/b/' returns/return-order.flow.ts",
+      'cd returns && echo x > return-order.types.ts',
+      'rm returns/return-form.screen.tsx',
+      'cp /tmp/x returns/return-order.flow.ts',
+    ]
+    for (const command of changes) assert.match(ask('Bash', { command }, dir) ?? '', /return-\S+ is an accepted frame/, command)
+    writeFileSync(join(dir, 'returns', 'return-order.flow.ts'), 'export const open = 1\n')
+    assert.equal(ask('Edit', { file_path: join(dir, 'returns', 'return-order.flow.ts') }, dir), null, 'the owner agreed to this change already')
+  })
+})
+
+test('does not ask for a leaf, a new frame, a read of a frame or a file outside git', () => {
+  withFrameRepo((dir) => {
+    writeFileSync(join(dir, 'returns', 'new.flow.ts'), 'export {}\n')
+    for (const file of ['refund.ts', 'new.flow.ts', 'missing.types.ts']) assert.equal(ask('Write', { file_path: join(dir, 'returns', file) }, dir), null, file)
+    assert.equal(ask('Bash', { command: 'cat returns/return-order.flow.ts > /tmp/copy.txt' }, dir), null)
+    assert.equal(ask('Read', { file_path: join(dir, 'returns', 'return-order.flow.ts') }, dir), null)
+  })
+  assert.equal(ask('Edit', { file_path: '/nonexistent/a.flow.ts' }), null)
+})
+
+test('the hook answers a frame edit with a question, and keeps secrets out of a search in the same command', () => {
+  withFrameRepo((dir) => {
+    const run = (tool_name, tool_input) => spawnSync(process.execPath, [join(import.meta.dirname, 'guard.mjs')], { input: JSON.stringify({ tool_name, tool_input, cwd: dir }), encoding: 'utf8' })
+    const edit = run('Edit', { file_path: join(dir, 'returns', 'return-order.flow.ts') })
+    assert.equal(edit.status, 0)
+    assert.equal(JSON.parse(edit.stdout).hookSpecificOutput.permissionDecision, 'ask')
+    const both = JSON.parse(run('Bash', { command: 'grep -rn token . ; rm returns/return-order.flow.ts' }).stdout).hookSpecificOutput
+    assert.equal(both.permissionDecision, 'ask')
+    assert.match(both.updatedInput.command, /--exclude='\.env\*'/)
+  })
 })
 
 test('allows git commands that only name a protected word in a branch name or a message', () => {
@@ -317,7 +363,7 @@ test('the wrapper blocks the call when it finds no bun', () => {
 
 const hasBun = spawnSync('sh', ['-c', `. '${join(import.meta.dirname, 'find-runtime.sh')}' && find_bun`]).status === 0
 
-const readWith = (secretPaths, file_path) => checkToolCall({ toolName: 'Read', toolInput: { file_path }, lastUserText: '', secretPaths, home, cwd, currentBranch: 'x' })
+const readWith = (secretPaths, file_path) => checkToolCall({ toolName: 'Read', toolInput: { file_path }, secretPaths, home, cwd, currentBranch: 'x' })
 
 test('blocks each entry of guard.yml as .gitignore does, with what lies below it', () => {
   const list = parseGuardList(['config/prod', 'secrets', '*.pem', 'certs/**/*.key', '~/.config/tool/'], cwd, home)
@@ -361,7 +407,7 @@ test('the wrapper blocks the call when the guard crashes, not only when it says 
   rmSync(dir, { recursive: true })
 })
 
-test('blocks each shape of an edit of a guard file without the word guard, and allows a read or a copy out', () => {
+test('asks before each shape of an edit of a guard file, and not before a read or a copy out', () => {
   const edits = [
     'echo x > plugins/harness/hooks/guard.mjs && echo done',
     "printf -- '- x\\n' >> .claude/guard.yml; echo ok",
@@ -383,7 +429,7 @@ test('blocks each shape of an edit of a guard file without the word guard, and a
     "bash -lc 'rm .claude/guard.yml'",
     "python3 - <<'PY'\np = '.claude/guard.yml'\nwith open(p, 'w') as f:\n    f.write('')\nPY",
   ]
-  for (const command of edits) assert.match(check('Bash', { command }, 'tidy up'), /guard/, command)
+  for (const command of edits) assert.match(ask('Bash', { command }) ?? '', /guard/, command)
   const allowed = [
     'cat plugins/harness/hooks/guard.mjs',
     'cp plugins/harness/hooks/guard.mjs /tmp/guard.copy',
@@ -392,13 +438,16 @@ test('blocks each shape of an edit of a guard file without the word guard, and a
     "cat <<'MD-EOF' > x.md\nhi; rm .claude/guard.yml\nMD-EOF",
     "node -e \"process.stdout.write(require('fs').readFileSync('plugins/harness/hooks/guard.mjs', 'utf8'))\"",
     'git commit -m "fix #12: ignore the comment sign"',
-    "python3 - <<'PY'\nnote = 'the guard reads .claude/guard.yml'\nopen('works/x/progress.md', 'w').write(note)\nPY",
+    "python3 - <<'PY'\nnote = 'the guard reads .claude/guard.yml'\nopen('tasks/x/task.md', 'w').write(note)\nPY",
   ]
-  for (const command of allowed) assert.equal(check('Bash', { command }, 'tidy up'), null, command)
+  for (const command of allowed) {
+    assert.equal(ask('Bash', { command }), null, command)
+    assert.equal(bash(command), null, command)
+  }
 })
 
 test('blocks a push of HEAD to a main branch, and a push whose branch it cannot read', () => {
-  const pushOn = (command, branchOf) => checkToolCall({ toolName: 'Bash', toolInput: { command }, lastUserText: '', secretPaths, home, cwd, currentBranch: branchOf })
+  const pushOn = (command, branchOf) => checkToolCall({ toolName: 'Bash', toolInput: { command }, secretPaths, home, cwd, currentBranch: branchOf })
   const app = (dir) => (dir === '/work/space/projects/app' ? 'main' : '')
   assert.match(pushOn('git push origin HEAD', () => 'main'), /main branch/)
   assert.match(pushOn('git -C projects/app push', app), /main branch/)
@@ -414,7 +463,7 @@ test('checks a Monitor command, a secret read inside a script, and a grep of a f
   const dir = mkdtempSync(join(tmpdir(), 'guard-'))
   mkdirSync(join(dir, 'app'))
   writeFileSync(join(dir, 'app', '.env'), 'X=1')
-  const grep = checkToolCall({ toolName: 'Grep', toolInput: { pattern: 'x', path: dir }, lastUserText: '', secretPaths: [], home, cwd: dir, currentBranch: 'x' })
+  const grep = checkToolCall({ toolName: 'Grep', toolInput: { pattern: 'x', path: dir }, secretPaths: [], home, cwd: dir, currentBranch: 'x' })
   assert.match(grep, /holds a secret/)
   rmSync(dir, { recursive: true })
 })
