@@ -110,9 +110,9 @@ The skills and the rules expect this shape. Run `./install.sh scaffold [folder]`
 |---|---|
 | `projects/` | One repo for each area. The workspace repo tracks none of them |
 | `CLAUDE.md` | The areas of the workspace, with the install, the checks and the test command of each. It names each lint that runs with `--fix` |
-| `tasks/<task>/` | `task.md`: the accepted frame, the decisions with their reason, and the next step. A change with no frame needs no folder. In a repo that is opened alone, the folder sits in the repo |
-| `tasks/done/<task>/` | The finished tasks. A folder moves here only when the owner says that the task is done, so each folder directly under `tasks/` is open |
-| `tasks/backlog.md` | One line for each idea. Only for a project with no issue tracker, such as Jira |
+| `tasks/backlog/<task>/` | A task that waits. Its `task.md` holds only the ask. The agent takes it when the owner names it or asks for the next one |
+| `tasks/in-progress/<task>/` | A task in work. Its `task.md` holds the accepted frame, the decisions with their reason, and the next step. A large task also has a `map.md`. A change with no frame needs no folder. In a repo that is opened alone, the folder sits in the repo |
+| `tasks/done/<task>/` | A finished task. A folder moves here only when the owner says that the task is done |
 | `docs/references/` | Research of the workspace |
 | `docs/adr/` | Decision records that cover several repos |
 | `.claude/rules/` | The rules of the workspace only, such as its branch names |
@@ -121,6 +121,8 @@ The skills and the rules expect this shape. Run `./install.sh scaffold [folder]`
 | `.claude/skills/` | The skills that know the workspace, such as `pr` |
 
 Each repo holds its own `ARCHITECTURE.md`, `docs/glossary.md` and `docs/corrections.md`. A repo that uses `tasks/` for something else keeps its own name for the folder.
+
+To move a workspace of version 0.8.0 or older, rename its folder before you run the scaffold: `mv works tasks`. The three folders below it keep their names, and the records of an old item stay as they are.
 
 A rule of `deny` wins over `ask`, and `ask` wins over `allow`, in whichever settings file the rule is.
 

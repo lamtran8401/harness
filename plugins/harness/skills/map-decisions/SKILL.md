@@ -8,7 +8,7 @@ disable-model-invocation: true
 
 Some work is too big to frame at once, because the owner cannot see yet what the end looks like. This skill settles the open decisions one at a time. It writes no code of the product.
 
-Goal: a `tasks/<task>/map.md` with no open decision, and a list of flows that can each get a frame.
+Goal: a `tasks/in-progress/<task>/map.md` with no open decision, and a list of flows that can each get a frame.
 
 ## The map
 
@@ -40,4 +40,4 @@ Refer to a decision by its name, never by its number alone.
 
 ## The end
 
-When no decision is open, show the list of flows and stop. The owner picks the first flow. Then the skill `harness:draft-frame` drafts its frame, in a `tasks/<flow>/` of its own. Draft no frame for a later flow before the first one works, because the first one changes what you know.
+When no decision is open, show the list of flows and stop. The owner picks the first flow. Then the skill `harness:draft-frame` drafts its frame, in a `tasks/in-progress/<flow>/` of its own. Draft no frame for a later flow before the first one works, because the first one changes what you know.

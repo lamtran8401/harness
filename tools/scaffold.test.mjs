@@ -12,7 +12,7 @@ const newWorkspace = () => mkdtempSync(join(tmpdir(), 'scaffold-'))
 test('creates the folders and the files of a workspace, and no CLAUDE.md', () => {
   const folder = newWorkspace()
   assert.equal(scaffold(folder).status, 0)
-  for (const path of ['tasks', 'docs/references', 'docs/adr', 'projects']) {
+  for (const path of ['tasks/backlog', 'tasks/in-progress', 'tasks/done', 'docs/references', 'docs/adr', 'projects']) {
     assert.ok(existsSync(join(folder, path, '.gitkeep')), path)
   }
   assert.equal(existsSync(join(folder, 'CLAUDE.md')), false)

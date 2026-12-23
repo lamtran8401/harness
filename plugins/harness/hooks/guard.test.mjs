@@ -438,7 +438,7 @@ test('asks before each shape of an edit of a guard file, and not before a read o
     "cat <<'MD-EOF' > x.md\nhi; rm .claude/guard.yml\nMD-EOF",
     "node -e \"process.stdout.write(require('fs').readFileSync('plugins/harness/hooks/guard.mjs', 'utf8'))\"",
     'git commit -m "fix #12: ignore the comment sign"',
-    "python3 - <<'PY'\nnote = 'the guard reads .claude/guard.yml'\nopen('tasks/x/task.md', 'w').write(note)\nPY",
+    "python3 - <<'PY'\nnote = 'the guard reads .claude/guard.yml'\nopen('tasks/in-progress/x/task.md', 'w').write(note)\nPY",
   ]
   for (const command of allowed) {
     assert.equal(ask('Bash', { command }), null, command)

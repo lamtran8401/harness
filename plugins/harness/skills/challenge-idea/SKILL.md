@@ -24,7 +24,7 @@ The session ends when no decision is open. Write the result in the chat:
 - each point that stays open
 - each fact that you assumed and did not check
 
-Act on none of them until the owner confirms the result. When the idea becomes code, the settled decisions go to `tasks/<task>/task.md`, and the skill `harness:draft-frame` comes next.
+Act on none of them until the owner confirms the result. When the idea becomes code, the settled decisions go to `tasks/in-progress/<task>/task.md`, and the skill `harness:draft-frame` comes next.
 
 ## Gotchas
 
