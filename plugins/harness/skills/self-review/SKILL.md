@@ -14,7 +14,7 @@ The code below the frame is not committed yet. Undo a change with an edit, never
 3. Read the diff as a developer who sees it for the first time. Where you must stop to guess, rename the thing or move it back into the flow. Remove each function, type and comment that says nothing new.
 4. Read each part that touches money, data, access or concurrency once more. Ask what happens on a second call, on two calls at once, and for another customer.
 5. For each new test, break the code once, see the test fail, and edit the code back.
-6. When the change has a frame, start the agent `harness:verifier` once. Give it the path of `task.md` and the commit of the frame. Fix what it finds below the frame, and run the checks again. A finding about the frame goes to the owner. Start no second round unless the owner asks.
+6. When the change has a frame, start the agent `harness:verifier` once. Give it the path of `task.md` and the commit of the frame. Fix what it finds below the frame, and run the checks again. The fix makes the code simpler, or as simple as before. When a finding needs a new mechanism, such as one more state, flag or wrapper, leave the code and put the finding in the report with the smallest fix that you see: the owner decides if the case is worth it. A finding about the frame goes to the owner too. Start no second round unless the owner asks.
 
 ## Report
 
