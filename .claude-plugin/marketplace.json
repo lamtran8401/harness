@@ -1,6 +1,6 @@
 {
   "name": "local",
-  "description": "Personal harness: guard hook, agents, skills and rules",
+  "description": "Personal harness: guard hook, skills and rules",
   "owner": {
     "name": "Lam"
   },
@@ -8,7 +8,7 @@
     {
       "name": "harness",
       "source": "./plugins/harness",
-      "description": "Guard hook, agents and skills for AI-assisted engineering"
+      "description": "Guard hook and skills for the frame and leaf workflow"
     }
   ]
 }

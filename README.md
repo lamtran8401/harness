@@ -4,19 +4,33 @@ A thin layer of personal instructions for AI-assisted engineering with Claude Co
 
 A workspace keeps only its own facts: its `CLAUDE.md`, its own rules and the skills that know its pull request shape.
 
+## How the work goes
+
+The owner decides the shape of a change in real code, before the agent writes the rest. The shape is the **frame**: the types, the main flow and the scenario names. The code below it is the **leaf**.
+
+| Stage | Who | What happens |
+|---|---|---|
+| 1 Intent | Owner | States the goal. The agent reads the code and challenges the request once |
+| 2 Frame | Owner | The skill `draft-frame` writes the frame in the real files and stops. The owner edits it, then commits it or says "ok, build" |
+| 3 Leaf | Agent | Builds one scenario at a time under the frame, from a red test to a green one |
+| 4 Check | Agent | The skill `self-review` runs the checks, compares the code with the frame and reports |
+| 5 Review | Owner | Reads the frame, then the parts with high risk, then the rest |
+| 6 Learn | Agent | A correction that comes twice becomes a type, a lint rule or a test |
+
+A change that adds or changes no type, flow or module has no frame, and the agent builds it at once.
+
 ## What it holds
 
 | Part | Path | Holds |
 |---|---|---|
-| Rules | `rules/`, `rules/code/`, `rules/stacks/` | How the agent works, writes and codes. `workflow`, `writing` and `coding` load at the start. `work-items`, `code-style`, `security` and `testing` load with an item, a code file or a test file. `nestjs` and `rust` load only with a file of that stack |
-| Guards | `plugins/harness/hooks/` | `guard.mjs` blocks an unsafe tool call before it runs. `secret-paths.mjs` holds the secrets and `guard.yml`, `shell-words.mjs` splits a shell command, and `code-writes.mjs` finds the file that a script writes |
-| Agents | `plugins/harness/agents/` | `verifier`, `researcher`, `docs-reviewer`: each works in a fresh context |
-| Skills | `plugins/harness/skills/` | The steps of an item: `spec`, `plan`, `build`, `handoff`, `yolo`, `wayfinder`. The end of each change: `tidy` and `change-report`. The map of a repo: `repo-map`. The helpers: `diagnosing-bugs`, `grill-me`, `domain-modeling`, `codebase-design`, `research-method` |
+| Rules | `rules/` | `workflow.md` and `writing.md` load at the start of each session. `code.md` and `security.md` load with a TypeScript file, and `nestjs.md` with a NestJS file |
+| Guard | `plugins/harness/hooks/` | `guard.mjs` checks a tool call before it runs. `accepted-frames.mjs` knows an accepted frame, `secret-paths.mjs` the secrets and `guard.yml`, `search-excludes.mjs` what a search leaves out, `shell-words.mjs` splits a shell command, and `code-writes.mjs` finds the file that a script writes |
+| Skills | `plugins/harness/skills/` | On each change: `draft-frame`, `self-review`. When the work fits: `diagnosing-bugs`, `repo-map`. Only when the owner types the name, such as `/harness:challenge-idea`: `challenge-idea`, `map-decisions`, `research-method`, `domain-modeling`, `codebase-design` |
 | Config | `config/` | The recommended settings with their merge script, and a status line |
-| Tools | `tools/` | `ste-check`, a writing checker. `skill-trigger`, a test that each skill loads from its usual prompts. `scaffold.sh`, which creates the folders and files of a workspace |
-| Docs | `docs/` | The sources of the rules `code-style` (`code-style-sources.md`) and `security` (`secure-coding-sources.md`) |
+| Tools | `tools/` | `scaffold.sh`, which creates the folders and files of a workspace. `skill-trigger`, a test that a skill loads from its usual prompts |
+| Docs | `docs/` | The research behind the rules `code.md` (`code-style-sources.md`) and `security.md` (`secure-coding-sources.md`) |
 
-## Guards
+## Guard
 
 The hook blocks each of these calls and tells the model to ask the owner. It checks the Read, Edit, Write, Grep, Bash and Monitor tools, and the code that a shell command feeds to an interpreter. The hook starts through `plugins/harness/hooks/run-guard.sh`, which runs the guard on bun 1.5 or later; `find-runtime.sh` finds bun even when it is not in `PATH`. Bun parses `.claude/guard.yml`. When the guard finds no bun or stops on an error, it blocks every call:
 
@@ -26,8 +40,11 @@ The hook blocks each of these calls and tells the model to ask the owner. It che
 | Destructive git | A force push, a push to `main`, `master` or `develop`, `reset --hard`, `clean -f` and `branch -D` |
 | AI credit | A commit or a `gh` pull request command whose message holds `Co-Authored-By`, "Generated with" or a session link |
 | Settings | An edit of `.claude/settings.json` or `.claude/settings.local.json` |
-| Guard files | An edit of `.claude/guard.yml` or of the hook files, when the last owner message does not hold the word "guard" |
-| Yolo | The `yolo` skill, when the last owner message does not hold the word "yolo" |
+
+The hook does not block these calls. It makes Claude Code ask the owner first:
+
+- The first change of an accepted frame: a `*.types.ts`, `*.flow.ts` or `*.screen.tsx` file that is committed and has no open change. It counts an edit and a shell command such as `sed -i`. A formatter or a script passes, so `self-review` compares the frame again.
+- An edit of `.claude/guard.yml` or of the hook files.
 
 For a recursive `grep`, `egrep`, `fgrep` or `rg` command, the hook does not block: it adds flags that leave each secret out. The names come from the built-in list, `.claude/guard.yml` and the `Read(...)` deny rules of the settings. `grep` leaves out a name in each folder, so the entry `config/prod` leaves out each file and folder named `prod`. The hook blocks the search in two cases:
 
@@ -48,13 +65,15 @@ Run `./install.sh`. On a terminal it shows a menu. Each command also runs on its
 
 | Command | Does |
 |---|---|
-| `./install.sh install` | Adds the plugin `harness@local`, and links the rules at `~/.claude/rules/harness` and the folder at `~/.claude/harness`. It links the command `ste-check` at `~/.local/bin/ste-check`, which must be in `PATH`. It merges the general settings into the user settings, and asks before each step. It is safe to run again |
+| `./install.sh install` | Adds the plugin `harness@local`, and links the rules at `~/.claude/rules/harness` and the folder at `~/.claude/harness`. It removes the `ste-check` command of an older version. It merges the general settings into the user settings, and asks before each step. It is safe to run again |
 | `./install.sh update` | Runs `git pull --ff-only`, then `install` |
 | `./install.sh status` | Checks each part, and tests that the guard blocks a secret and that the status line renders |
-| `./install.sh clean` | Removes the plugin, the marketplace, the two links and the `ste-check` command. It keeps your settings, the backups and the state |
+| `./install.sh clean` | Removes the plugin, the marketplace and the two links. It keeps your settings, the backups and the state |
 | `./install.sh clean --full` | Also removes the general settings that the install added, restores the old personal rules, and removes the state |
 | `./install.sh reinstall` | `clean`, then `install` |
 | `./install.sh scaffold [folder]` | Creates the folders, `guard.yml` and the settings file of a workspace, after a dry run and a question. See "What a workspace provides" |
+
+The install never changes a `CLAUDE.md`. The plugin and the links read this folder in place, so the branch that is checked out here is the version that runs. To try a branch, check it out and run `./install.sh install`. To go back, check out `main` and run it again.
 
 Add `--dry-run` to show each step and change nothing. Add `--yes` to answer yes to each question; without a terminal, a question gets the answer no.
 
@@ -64,7 +83,7 @@ The install moves the old `comments.md`, `writing.md` and `testing.md` out of `~
 
 Start a new session, or run `/reload-plugins` in an open one. An edit in this folder reaches a workspace the same way.
 
-A plugin skill has the name `harness:<skill>`, such as `/harness:build`. A skill of the same name in a workspace stays a second skill, so remove the copy from the workspace.
+A plugin skill has the name `harness:<skill>`, such as `/harness:draft-frame`. A skill of the same name in a workspace stays a second skill, so remove the copy from the workspace.
 
 ## Settings
 
@@ -91,21 +110,23 @@ The skills and the rules expect this shape. Run `./install.sh scaffold [folder]`
 |---|---|
 | `projects/` | One repo for each area. The workspace repo tracks none of them |
 | `CLAUDE.md` | The areas of the workspace, with the install, the checks and the test command of each. It names each lint that runs with `--fix` |
-| `works/backlog/`, `works/in-progress/`, `works/done/` | One folder for each item: `backlog` holds the items that wait, `in-progress` the items in work, `done` the items that are finished. Each item has the shape of `rules/work-items.md` |
+| `tasks/<task>/` | `task.md`: the accepted frame, the decisions with their reason, and the next step. A change with no frame needs no folder. In a repo that is opened alone, the folder sits in the repo |
 | `docs/references/` | Research of the workspace |
-| `docs/adr/`, `docs/glossary.md` | Decision records and the glossary |
+| `docs/adr/` | Decision records that cover several repos |
 | `.claude/rules/` | The rules of the workspace only, such as its branch names |
 | `.claude/guard.yml` | A list of the paths that the guard blocks for Read, Edit, Write, Grep and a shell command. Each entry takes the form of `.gitignore`. A file that is not a list of texts blocks each call. `tools/scaffold.sh` writes it |
 | `.claude/settings.json` | The rules of the stack of this workspace. See the part Settings |
 | `.claude/skills/` | The skills that know the workspace, such as `pr` |
 
+Each repo holds its own `ARCHITECTURE.md`, `docs/glossary.md` and `docs/corrections.md`. A repo that uses `tasks/` for something else keeps its own name for the folder.
+
 A rule of `deny` wins over `ask`, and `ask` wins over `allow`, in whichever settings file the rule is.
 
 ## Checks
 
-- `bun test --timeout 60000 ./tools ./plugins ./config` runs the tests of the writing checker, the scaffold, the installer, the guard and the settings merge. The installer test runs in a throwaway home, takes about 5 seconds, and skips when `claude` is not installed.
+- `bun test --timeout 60000 ./tools ./plugins ./config` runs the tests of the scaffold, the installer, the guard and the settings merge. The installer test runs in a throwaway home, takes about 5 seconds, and skips when `claude` is not installed.
 - `claude plugin validate .` checks the marketplace and the plugin.
-- `bun ~/.claude/harness/tools/skill-trigger/run.mjs ~/.claude/harness/tools/skill-trigger/evals.md <out.json>`, run from a workspace, checks that each skill loads from its usual prompts.
+- `bun ~/.claude/harness/tools/skill-trigger/run.mjs ~/.claude/harness/tools/skill-trigger/evals.md <out.json>`, run from a workspace, checks that each skill that the agent loads by itself does so from its usual prompts.
 
 ## Credits
 
