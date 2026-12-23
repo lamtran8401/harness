@@ -1,6 +1,6 @@
 # Harness skill evaluations
 
-Each skill that the agent loads by itself has 3 prompts that must load it and 3 near-miss prompts that must load something else. A near miss passes when the skill does not load. The other skills have `disable-model-invocation: true`, so only the owner starts them and they need no prompt here.
+Each skill that the agent loads by itself has 3 prompts that must load it and 3 near-miss prompts that must load something else. A near miss passes when the skill does not load. A session that times out never passes. The other skills have `disable-model-invocation: true`, so only the owner starts them and they need no prompt here.
 
 | Neighbour | What it does |
 |---|---|
