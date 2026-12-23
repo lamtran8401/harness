@@ -24,7 +24,7 @@ A change that adds or changes no type, flow or module has no frame. The agent bu
 | Part | Path | Holds |
 |---|---|---|
 | Rules | `rules/` | `workflow.md` and `writing.md` load at the start of each session. `code.md` loads with a TypeScript file, `security.md` with a TypeScript or SQL file, and `nestjs.md` with a NestJS file |
-| Guard | `plugins/harness/hooks/` | `guard.mjs` checks a tool call before it runs. `secret-paths.mjs` knows the secrets and `guard.yml`, `search-excludes.mjs` what a search leaves out, `shell-words.mjs` splits a shell command, and `code-writes.mjs` finds the file that a script writes |
+| Guard | `plugins/harness/hooks/` | `guard.mjs` checks a tool call before it runs. `secret-paths.mjs` knows the secrets and `guard.yml`, `search-excludes.mjs` what a search leaves out, `git-losses.mjs` the git commands that lose work, `shell-words.mjs` splits a shell command, and `code-writes.mjs` finds the file that a script writes |
 | Skills | `plugins/harness/skills/` | On each change: `draft-frame`, `self-review`. When the work fits: `diagnosing-bugs`, `repo-map`. Only when the owner types the name, such as `/harness:challenge-idea`: `challenge-idea`, `map-decisions`, `research-method`, `domain-modeling`, `codebase-design` |
 | Agents | `plugins/harness/agents/` | `verifier` checks a change that has a frame, once after `self-review`. `researcher` reads primary sources and writes one file in `docs/references/`. `docs-reviewer` reviews instruction files and documents. It runs once when a change can break another file, such as a rename, and not for wording. The owner can call it at any time with `@agent-harness:docs-reviewer` |
 | Config | `config/` | The recommended settings with their merge script, and a status line |
@@ -38,11 +38,14 @@ The hook blocks each of these calls and tells the model to ask the owner. It che
 | Guard | Blocks |
 |---|---|
 | Secrets | A read, an edit or a shell command on an env file, `.npmrc`, `~/.ssh`, `~/.aws`, `~/.config/gh`, or an entry of `.claude/guard.yml` of the workspace. A recursive search that reaches one, in the two cases below |
-| Destructive git | A force push, a push to `main`, `master` or `develop`, `reset --hard`, `clean -f` and `branch -D` |
+| Destructive git | A force push, a push to `main`, `master` or `develop`, `push --mirror` and `--all`, `reset --hard`, `clean -f`, `branch -D`, `stash drop` and `clear`, a forced checkout, switch or `worktree remove`, and a restore of a folder, such as `git restore .` or `git checkout -- src`. Git inside `bash -c "..."` counts too |
 | AI credit | A commit or a `gh` pull request command whose message holds `Co-Authored-By`, "Generated with" or a session link |
 | Settings | An edit of `.claude/settings.json` or `.claude/settings.local.json` |
 
-The hook does not block an edit of `.claude/guard.yml` or of the hook files. It makes Claude Code ask the owner first.
+The hook makes Claude Code ask the owner first before these calls:
+
+- An edit of `.claude/guard.yml` or of the hook files.
+- A git command that throws away the uncommitted changes of a named file, such as `git restore src/refund.ts`.
 
 For a recursive `grep`, `egrep`, `fgrep` or `rg` command, the hook does not block: it adds flags that leave each secret out. The names come from the built-in list, `.claude/guard.yml` and the `Read(...)` deny rules of the settings. `grep` leaves out a name in each folder, so the entry `config/prod` leaves out each file and folder named `prod`. The hook blocks the search in two cases:
 
@@ -51,19 +54,19 @@ For a recursive `grep`, `egrep`, `fgrep` or `rg` command, the hook does not bloc
 
 The Grep tool keeps the block: its `glob` can skip an env file, such as `!.env*`.
 
-This stops mistakes only. A wildcard such as `cat app/.en*`, `find -exec`, a copy of a folder, git history or a script can still read a secret.
+This stops mistakes only. A wildcard such as `cat app/.en*`, `find -exec`, a copy of a folder, git history or a script can still read a secret. The guard does not check a plain `rm`, or a redirect over a source file.
 
 A command that the owner runs with `!` does not pass through a hook. A plugin cannot carry a rule, so the rules live beside the plugin and not in it.
 
 ## Install
 
-Works on macOS, Linux and WSL. The folder can sit anywhere. It needs `claude` 2.1.295 or later and `bun` 1.2.21 or later: the guard, the tools and the tests run on bun. The status line also needs `jq` and `perl`.
+Works on macOS, Linux and WSL. The folder can sit anywhere. It needs `claude` and `bun` 1.2.21 or later: the guard, the tools and the tests run on bun. Use `claude` 2.1.295 or later. On an older version the install warns and goes on, and only the block of a guard that hangs is lost. The status line also needs `jq` and `perl`.
 
 Run `./install.sh`. On a terminal it shows a menu. Each command also runs on its own:
 
 | Command | Does |
 |---|---|
-| `./install.sh install` | Adds the plugin `harness@local`, and links the rules at `~/.claude/rules/harness` and the folder at `~/.claude/harness`. It links the command `ste-check` at `~/.local/bin/ste-check`, which must be in `PATH`. It merges the general settings into the user settings, and asks before each step. It is safe to run again |
+| `./install.sh install` | Adds the plugin `harness@local`, and links the rules at `~/.claude/rules/harness` and the folder at `~/.claude/harness`. It links the command `ste-check` at `~/.local/bin/ste-check`, which must be in `PATH`. It merges the general settings into the user settings. It asks before it changes the settings, moves a file that stands in the place of a link, or downloads `jq`. It is safe to run again |
 | `./install.sh update` | Runs `git pull --ff-only`, then `install` |
 | `./install.sh status` | Checks each part, and tests that the guard blocks a secret and that the status line renders |
 | `./install.sh clean` | Removes the plugin, the marketplace, the two links and the `ste-check` command. It keeps your settings, the backups and the state |
@@ -129,7 +132,7 @@ A rule of `deny` wins over `ask`, and `ask` wins over `allow`, in whichever sett
 - `bun test --timeout 60000 ./tools ./plugins ./config` runs the tests of `ste-check`, the scaffold, the installer, the guard and the settings merge. The installer test runs in a throwaway home, takes about 5 seconds, and skips when `claude` is not installed.
 - CI runs the same command on bun 1.2.21, on Linux and macOS, for each pull request and each push to `main`. It has no `claude`, so it skips the installer test and does not run `claude plugin validate`.
 - `claude plugin validate .` checks the marketplace and the plugin.
-- `bun ~/.claude/harness/tools/skill-trigger/run.mjs ~/.claude/harness/tools/skill-trigger/evals.md <out.json>`, run from a workspace, checks that each skill that the agent loads by itself does so from its usual prompts.
+- `bun ~/.claude/harness/tools/skill-trigger/run.mjs ~/.claude/harness/tools/skill-trigger/evals.md <out.json>`, run from a workspace, checks that each skill that the agent loads by itself does so from its usual prompts. It needs a signed-in `claude`, and stops with the reason when `claude` cannot answer.
 
 ## Credits
 
