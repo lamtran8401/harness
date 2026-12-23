@@ -43,6 +43,7 @@ src/
   proxy.ts
 ```
 
+- The frame of a screen sits in its feature folder: `return-form.types.ts`, `return-form.screen.tsx` and `return-form.spec.tsx`. `page.tsx` reads the route and renders the screen. Synthesis.
 - Routes and layouts. Folders define URL segments. A route is public only when it has `page` or `route`. Other files in the folder are safe to colocate. Source: [project structure](https://nextjs.org/docs/app/getting-started/project-structure), Colocation.
 - Private folders and groups. `_folder` opts a folder out of routing. `(group)` shapes layouts without changing the URL. Source: same, Private folders, Route groups.
 - Next.js is unopinionated about where project files live. The docs name three strategies: files outside `app`, files in top-level folders inside `app`, and files split by feature or route. Source: same, Examples.

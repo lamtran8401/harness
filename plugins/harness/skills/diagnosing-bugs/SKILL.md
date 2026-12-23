@@ -13,7 +13,7 @@ Goal: the cause of the bug is known and shown, a regression test locks the fix, 
 - **Shrink the case.** Check that the signal shows the symptom of the owner, not a failure next to it. Remove inputs, steps and config one at a time while it still fails.
 - **Rank the causes.** Write 3 to 5 candidate causes, each with a test that tells it apart: "when X is the cause, a change of Y makes the failure stop". Show the list to the owner, who can know a recent change.
 - **Probe one cause at a time.** Prefer the debugger to logs, and logs at the boundaries of a part to logs in each line. For a slowdown, measure a baseline before each change.
-- **Fix under a test.** Write the regression test at the code path where the bug lives, see it fail, fix the cause, and see it pass. Run the first signal again.
+- **Fix under a test.** Write the regression test at the code path where the bug lives, see it fail, fix the cause, and see it pass. Run the first signal again. When the cause is in a type or a main flow, use the skill `harness:draft-frame` before the fix.
 
 ## Done when
 

@@ -16,7 +16,7 @@ Goal: an `ARCHITECTURE.md` that tells an agent where code goes before it writes 
 |---|---|
 | NestJS | `references/nestjs.md` |
 | Next.js | `references/nextjs.md` |
-| another | none yet: propose a target from the docs of the framework, with the skill `research-method` |
+| another | none yet: propose a target from the docs of the framework, or offer `/harness:research-method` to the owner |
 
 3. Read the code: its parts, its shared code, and how the parts import each other. Each place where the code differs from the target goes to "Gaps to target", never into the target. The "Gaps to target" part of each reference lists the gaps to look for.
 4. Copy `assets/architecture-template.md` to `ARCHITECTURE.md` at the root of the repo, and fill it.
@@ -26,7 +26,8 @@ Goal: an `ARCHITECTURE.md` that tells an agent where code goes before it writes 
 
 - Keep it under about 60 lines, so that an agent reads it in full.
 - Use a table only for items that share fields, such as the parts. Use a short list for the rest, and a code block for the graph of imports.
-- Name each part after the business capability that it holds, as the Business view part of the rule `coding` says.
+- Name each part after the business capability that it holds, in the words of `docs/glossary.md`.
+- Name one main flow and one screen as the examples to follow. Take code that the owner likes, never the newest code. With none, write "none yet", and name the first accepted frame later.
 - Take the 5 to 8 rules of the Do and Do not table of the reference that this repo needs most. Give each rule its reason, and prefer "do not" for a rule that agents break.
 
 ## Gotchas

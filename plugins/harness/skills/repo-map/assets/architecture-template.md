@@ -31,6 +31,13 @@ web ──▶ contracts ◀── api
 api/<capability> ──▶ api/common>
 ```
 
+## Examples
+
+New code follows the shape and the names of these.
+
+- Flow: <the folder of one module with its `*.flow.ts`, or "none yet">
+- Screen: <the folder of one feature with its `*.screen.tsx`, or "none yet">
+
 ## Rules
 
 - <A rule that an agent tends to break, with its reason: "Do not import the repository of another module, because its service holds the rules.">
@@ -39,11 +46,11 @@ api/<capability> ──▶ api/common>
 
 The places where the code of today differs from the target. Do not copy them. Fix one when a change touches it.
 
-- <The gap, its place, the fix, and its size: S, M or L.>
+- <The gap, its place, and the fix.>
 
 ## Commands
 
 - Install: <command>
 - Test: <command>
 - Verify: <the command of the `verify` skill, or "none yet">
-- Lint: <the config file, and which rules of `code-style` it enforces; or "none: the rule `code-style` holds">
+- Lint: <the command, and what it enforces, such as the direction of imports>

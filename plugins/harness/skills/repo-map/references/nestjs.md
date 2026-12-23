@@ -64,13 +64,15 @@ test/
   orders.e2e-spec.ts       end-to-end tests
 ```
 
+The frame of a change sits in the folder of its module, next to the code that it frames: `return-order.types.ts`, `return-order.flow.ts` and `return-order.spec.ts`. The flow class is a provider. It holds the steps, and the service of an older module can call it. New business rules are pure functions in files of their own, such as `refund.ts`, that import no Nest and no ORM (synthesis).
+
 Cross-cutting code:
 
 - `common/` holds filters, guards, interceptors, pipes and decorators that have no business rule. It must not import a feature module.
 - Config uses `@nestjs/config`. Set `isGlobal: true` once in `AppModule`. Group settings with `registerAs('database', ...)`, and inject them with `ConfigType<typeof databaseConfig>` for types (docs.nestjs.com/techniques/configuration).
 - Validate the environment at start. The docs say that if the `validate` function throws, "the application doesn't bootstrap". For new projects the docs recommend a Standard Schema library such as Zod.
 - Use `@Global()` only for config or a core module, and register it once. The modules page warns against overuse.
-- Avoid barrel files for module and provider classes (docs.nestjs.com/fundamentals/circular-dependency).
+- A module folder has one `index.ts`, which exports only what other modules use. Files inside the folder import each other directly, never through that `index.ts`, because the Nest docs name such an import as a cause of cycles (docs.nestjs.com/fundamentals/circular-dependency).
 
 Validation:
 
@@ -178,7 +180,7 @@ List only gaps that are true in the code. Give the path for each. Order them by 
 - Shared code in `common/` that has a business rule. Contracts copied between the API and the frontend.
 - A `@Global()` module that is not config or core.
 
-Synthesis: for each gap, give the target, the path, and the size (S, M or L). Do not list a variant choice (for example "no CQRS", or "no repository class") as a gap.
+Synthesis: for each gap, give the target, and the path. Do not list a variant choice (for example "no CQRS", or "no repository class") as a gap.
 
 ## Not checked
 
