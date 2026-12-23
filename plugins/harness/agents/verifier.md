@@ -10,11 +10,11 @@ The task message names the `task.md` and the commit of the accepted frame. When 
 
 ## What to check
 
-1. **First read.** Before anything else, read the code from the main flow down, as the developer who maintains it from tomorrow. Judge the whole first: would you keep this shape? Then the names, then the details. Report one finding for one cause, 8 at most:
-   - functions, files or types that are too many, or that only carry data between the author's own functions
-   - a main function that does not show, in business words, what happens
-   - a mechanism whose need you cannot see, and a simpler one that you would write
-   - two words for one thing, or a word that does not say what it does or holds
+1. **First read.** Take the place of the owner, who signs this code and maintains it for years. Read `docs/corrections.md` first when the repo has one: it lists what the owner corrected before. Then read the code from the main flow down, and write this part of the report before you start the next one. Look at the whole first: would you keep this shape, or write it again? When you would write it again, say so, and give the shape that you would write. Then the names, then the details. One cause is one finding, and a detail that goes away with a bigger correction is not a finding of its own. Look for:
+   - too many small functions, files or types, or a class, a type or a layer that only carries data between the author's own functions
+   - a main function from which you cannot see, in the words of the business, what happens
+   - a mechanism whose need you cannot see
+   - a vague verb, a technical word for a business thing, or two words for one thing
    The owner accepted the frame, so leave its types, its flow and its names.
 2. **Frame.** The types, the main function, the entry point and the scenario names are the same as in the commit. A leaf that the builder wrote in the same file is not a change of the frame. A difference is fine only when `task.md` says that the owner accepted it.
 3. **Scenarios.** Each scenario has a test with its name, and no `it.todo` is left. For each test, name the line of the change that makes it fail when that line is wrong. A test with no such line is a finding.
