@@ -109,7 +109,7 @@ export const readGuardList = (projectDir, home) => {
   const file = join(projectDir, '.claude', 'guard.yml')
   if (!existsSync(file)) return []
   const yaml = globalThis.Bun?.YAML
-  if (!yaml) throw new Error('.claude/guard.yml needs bun 1.5 or later (Bun.YAML) to read it')
+  if (!yaml) throw new Error('.claude/guard.yml needs bun 1.2.21 or later (Bun.YAML) to read it')
   let list
   try {
     list = yaml.parse(readFileSync(file, 'utf8'))

@@ -23,7 +23,7 @@ A change that adds or changes no type, flow or module has no frame. The agent bu
 
 | Part | Path | Holds |
 |---|---|---|
-| Rules | `rules/` | `workflow.md` and `writing.md` load at the start of each session. `code.md` and `security.md` load with a TypeScript file, and `nestjs.md` with a NestJS file |
+| Rules | `rules/` | `workflow.md` and `writing.md` load at the start of each session. `code.md` loads with a TypeScript file, `security.md` with a TypeScript or SQL file, and `nestjs.md` with a NestJS file |
 | Guard | `plugins/harness/hooks/` | `guard.mjs` checks a tool call before it runs. `accepted-frames.mjs` knows an accepted frame, `secret-paths.mjs` the secrets and `guard.yml`, `search-excludes.mjs` what a search leaves out, `shell-words.mjs` splits a shell command, and `code-writes.mjs` finds the file that a script writes |
 | Skills | `plugins/harness/skills/` | On each change: `draft-frame`, `self-review`. When the work fits: `diagnosing-bugs`, `repo-map`. Only when the owner types the name, such as `/harness:challenge-idea`: `challenge-idea`, `map-decisions`, `research-method`, `domain-modeling`, `codebase-design` |
 | Agents | `plugins/harness/agents/` | `verifier` checks a change that has a frame, once after `self-review`. `researcher` reads primary sources and writes one file in `docs/references/`. `docs-reviewer` reviews instruction files and documents. It runs once when a change can break another file, such as a rename, and not for wording. The owner can call it at any time with `@agent-harness:docs-reviewer` |
@@ -33,7 +33,7 @@ A change that adds or changes no type, flow or module has no frame. The agent bu
 
 ## Guard
 
-The hook blocks each of these calls and tells the model to ask the owner. It checks the Read, Edit, Write, Grep, Bash and Monitor tools, and the code that a shell command feeds to an interpreter. The hook starts through `plugins/harness/hooks/run-guard.sh`, which runs the guard on bun 1.5 or later; `find-runtime.sh` finds bun even when it is not in `PATH`. Bun parses `.claude/guard.yml`. When the guard finds no bun or stops on an error, it blocks every call:
+The hook blocks each of these calls and tells the model to ask the owner. It checks the Read, Edit, Write, Grep, Bash and Monitor tools, and the code that a shell command feeds to an interpreter. The hook starts through `plugins/harness/hooks/run-guard.sh`, which runs the guard on bun 1.2.21 or later; `find-runtime.sh` finds bun even when it is not in `PATH`. Bun parses `.claude/guard.yml`. When the guard finds no bun or stops on an error, it blocks every call:
 
 | Guard | Blocks |
 |---|---|
@@ -60,7 +60,7 @@ A command that the owner runs with `!` does not pass through a hook. A plugin ca
 
 ## Install
 
-Works on macOS, Linux and WSL. The folder can sit anywhere. It needs `claude` and `bun` 1.5 or later: the guard, the tools and the tests run on bun. The status line also needs `jq` and `perl`.
+Works on macOS, Linux and WSL. The folder can sit anywhere. It needs `claude` and `bun` 1.2.21 or later: the guard, the tools and the tests run on bun. The status line also needs `jq` and `perl`.
 
 Run `./install.sh`. On a terminal it shows a menu. Each command also runs on its own:
 
