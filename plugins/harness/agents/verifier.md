@@ -10,7 +10,7 @@ The task message names the `task.md` and the commit of the accepted frame. When 
 
 ## What to check
 
-1. **Frame.** The types, the main function and the scenario names are the same as in the commit. A leaf that the builder wrote in the same file is not a change of the frame. A difference is fine only when `task.md` says that the owner accepted it.
+1. **Frame.** The types, the main function, the entry point and the scenario names are the same as in the commit. A leaf that the builder wrote in the same file is not a change of the frame. A difference is fine only when `task.md` says that the owner accepted it.
 2. **Scenarios.** Each scenario has a test with its name, and no `it.todo` is left. For each test, name the line of the change that makes it fail when that line is wrong. A test with no such line is a finding.
 3. **Rules.** The changed lines hold the rules `code.md` and `security.md` in `~/.claude/rules/harness/`, and `nestjs.md` in a NestJS repo.
 4. **First read.** Read the code from the main flow down, as a developer who joins the team today. Report a name that makes you stop, a function that you must open to follow the flow, and code whose need you cannot see. Give 8 points at most, the most important first. The owner accepted the names in the frame, so leave them.

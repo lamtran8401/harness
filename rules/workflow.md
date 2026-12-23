@@ -10,7 +10,7 @@ The owner reads, understands and signs the code. Spend their attention on decisi
 
 ## Frame
 
-- The frame is the types, the main flow and the scenario names. The owner owns it. You own the code below it.
+- The frame is the types, the main flow, the scenario names, and the entry point when the change adds or changes one, such as a route. The owner owns it. You own the code below it.
 - When a change adds or changes a type, a flow or a module, use the skill `harness:draft-frame` first. Else build directly.
 
 ## Build

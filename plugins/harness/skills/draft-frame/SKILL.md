@@ -1,6 +1,6 @@
 ---
 name: draft-frame
-description: Drafts the types, the main flow and the scenario names of a change in the real files, then stops for the owner. Use before a change that adds or changes a type, a flow or a module.
+description: Drafts the types, the main flow, the entry point and the scenario names of a change in the real files, then stops for the owner. Use before a change that adds or changes a type, a flow or a module.
 ---
 
 # Draft the frame
@@ -11,8 +11,15 @@ Goal: the owner decides the shape while it is still one screen of code.
 2. Write the frame in the real files, with final names:
    - `*.types.ts`: the types, with each state as a union.
    - `*.flow.ts`: the main function, in 40 lines or fewer. On the frontend, write `*.screen.tsx` with the component tree.
+   - The entry point, when the change adds or changes one: the route or the message in the real controller or handler. Show its request and response types, and the answer for each rejection. It only checks the input and calls the flow, so write it whole.
    - `*.spec.ts`: one `it.todo` for each scenario, in business words.
-3. Give each function that the flow calls a signature that throws `not written yet`, so that the frame compiles. Run the type check.
+3. Give each function that the flow calls its final signature and one line that uses its own parameters, because an unused parameter fails the lint:
+
+   ```ts
+   throw new Error('not written yet', { cause: { order, lines } })
+   ```
+
+   A function that returns a promise gets no `async` yet. Run the type check and the lint until both pass.
 4. Stop. Write this in the chat, in ten lines or fewer:
    - the files, in reading order
    - your objection to the request, and the answer that you drafted
