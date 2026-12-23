@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { checkToolCall, parseGuardList } from './guard.mjs'
+import { checkToolCall, parseGuardList, rewriteToolCall } from './guard.mjs'
 
 const home = '/home/owner'
 const cwd = '/work/space'
@@ -30,8 +30,7 @@ test('blocks a shell command that reads a key or a listed secret', () => {
   assert.equal(bash('cat docs/adr/0001.md'), null)
 })
 
-test('blocks a recursive search of a folder that holds a secret, and allows one of another folder', () => {
-  assert.match(bash('grep -rn token docs'), /holds a secret/)
+test('blocks a Grep of a folder that holds a secret, and allows a search of another folder', () => {
   assert.match(check('Grep', { pattern: 'token', path: '/work/space' }), /holds a secret/)
   assert.equal(bash('grep -rn token src'), null)
   assert.equal(check('Grep', { pattern: 'token', path: '/work/space/src' }), null)
@@ -81,15 +80,212 @@ test('exits 2 with the reason for a blocked call, and 0 for an allowed one', () 
   assert.equal(allowed.status, 0)
 })
 
-test('blocks a recursive grep of a folder that holds an env file', () => {
+const SECRET_FILES = ['.env', '.npmrc', 'server.pem', "it's.key", 'private.txt', 'secrets/db.txt', 'dist/.env', 'a/b/c/d/e/f/.env']
+
+const withSecretFolder = (run) => {
   const dir = mkdtempSync(join(tmpdir(), 'guard-'))
-  mkdirSync(join(dir, 'app'))
-  writeFileSync(join(dir, 'app', '.env'), 'X=1')
-  mkdirSync(join(dir, 'src'))
-  const grep = (command) => checkToolCall({ toolName: 'Bash', toolInput: { command }, lastUserText: '', secretPaths: [], home, cwd: dir, currentBranch: 'feature/x' })
-  assert.match(grep('grep -rn token .'), /holds a secret/)
-  assert.equal(grep('grep -rn token src'), null)
+  for (const file of [...SECRET_FILES, 'Login.java']) {
+    mkdirSync(join(dir, 'app', file, '..'), { recursive: true })
+    writeFileSync(join(dir, 'app', file), 'token')
+  }
+  const secrets = parseGuardList(['*.pem', '*.key', 'secrets'], dir, home)
+  const toCall = (command, secretPaths = secrets, denyRules = ['Read(**/private.txt)', 'Read(~/.config/twg/**)']) => ({
+    toolName: 'Bash',
+    toolInput: { command },
+    lastUserText: '',
+    secretPaths,
+    denyRules,
+    home,
+    cwd: dir,
+    currentBranch: 'x',
+  })
+  run({
+    dir,
+    toCall,
+    add: (file) => {
+      mkdirSync(join(dir, file, '..'), { recursive: true })
+      writeFileSync(join(dir, file), 'token')
+    },
+    check: (command, secretPaths) => checkToolCall(toCall(command, secretPaths)),
+    rewrite: (command, secretPaths) => rewriteToolCall(toCall(command, secretPaths))?.toolInput.command ?? null,
+    search: (command) => spawnSync('sh', ['-c', command], { cwd: dir, encoding: 'utf8' }),
+  })
   rmSync(dir, { recursive: true })
+}
+
+test('a recursive grep runs with each secret left out, in every shape that the guard edits', () => {
+  withSecretFolder(({ check, rewrite, search }) => {
+    const commands = [
+      'grep -rl token app',
+      "grep -rl token app --include='.env*' --include='*.java' --include='*.pem'",
+      'grep -rl token app 2>/dev/null',
+      'grep -rl token app 2>&1 | sort',
+      'cd app && grep -rl token .',
+      'grep -rl token app # every file',
+      '/usr/bin/grep -rl token app',
+      'fgrep -rl token app',
+    ]
+    for (const command of commands) {
+      assert.equal(check(command), null, command)
+      const run = search(rewrite(command))
+      assert.match(run.stdout.trim(), /^(\.\/|app\/)Login\.java$/, `${command}: ${run.stdout}${run.stderr}`)
+    }
+  })
+})
+
+test('an rg search gets a negated glob for each secret after its own globs', () => {
+  withSecretFolder(({ rewrite }) => {
+    assert.match(rewrite("rg --hidden token -g '.env*' app"), /-g '\.env\*' app .*-g '!\.env\*' .*-g '!\.npmrc'/)
+    assert.match(rewrite('rg -. token | head -5'), /-g '!\*\.pem'.* \| head -5$/)
+  })
+})
+
+test('a search of the home folder leaves out the key folders, and a search inside one is blocked', () => {
+  withSecretFolder(({ check, rewrite }) => {
+    assert.match(rewrite('grep -rn token /home'), /--exclude-dir='\.ssh'.*--exclude-dir='twg'/)
+    assert.doesNotMatch(rewrite('grep -rn token app'), /twg|\.ssh/)
+    assert.match(check('grep -rn token /home/owner/.config/twg'), /holds a secret/)
+  })
+})
+
+test('leaves alone a command that runs no recursive search', () => {
+  withSecretFolder(({ rewrite }) => {
+    for (const command of ['cat app/Login.java', 'grep token app/Login.java', 'echo grep -r token', 'command -v rg', "git commit -m 'grep -r'"]) {
+      assert.equal(rewrite(command), null, command)
+    }
+  })
+})
+
+test('blocks a search of a secret folder that the guard cannot edit', () => {
+  withSecretFolder(({ check, rewrite }) => {
+    const blocked = [
+      '(grep -rn token app)',
+      'grep -rn token -- app',
+      "rg --hidden token --iglob '.ENV' app",
+      "grep -rn token app >out.txt --include='.env'",
+      "bash -c 'grep -rn token app'",
+      "bash <<'EOF'\ngrep -rn token app\nEOF",
+      'git grep -r token app',
+      'ag token app',
+    ]
+    for (const command of blocked) {
+      assert.match(check(command) ?? '', /holds a secret/, command)
+      assert.equal(rewrite(command), null, command)
+    }
+  })
+})
+
+test('blocks a search that reaches a pattern whose name the guard cannot leave out', () => {
+  withSecretFolder(({ check, dir }) => {
+    assert.match(check('grep -rn token app', parseGuardList(['app/secrets/*'], dir, home)) ?? '', /holds a secret/)
+  })
+})
+
+test('does not edit a command with an escape or a subshell, and blocks its search', () => {
+  withSecretFolder(({ check, rewrite }) => {
+    assert.equal(rewrite('grep -rn token\\> app/Login.java'), null)
+    const blocked = [
+      'grep -rn token\\> app',
+      "grep -rn -e token -e it\\'s app || true",
+      "grep -rn token app \\' ; true",
+      "grep -rn $'a\\'b' app | head",
+      'grep -rn "a\\"b" app | head',
+      '\\grep -rn token app',
+      'cd nope; (grep -rn token app)',
+      '(cd nope); grep -rn token app',
+      'cd nope; git grep -r token app',
+    ]
+    for (const command of blocked) {
+      assert.match(check(command) ?? '', /holds a secret/, command)
+      assert.equal(rewrite(command), null, command)
+    }
+    assert.match(rewrite('grep -rn "a\\.b$" app'), /--exclude=/)
+  })
+})
+
+test('reads a quote in a comment as part of the comment', () => {
+  withSecretFolder(({ check, rewrite }) => {
+    assert.equal(rewrite("# don't\ngrep -rn token\\> app/Login.java # it's"), null)
+    for (const command of ["# don't\ngrep -rn -e token -e it\\'s app || true", "# don't\ncd nope; (grep -rn token app); true # it's"]) {
+      assert.match(check(command) ?? '', /holds a secret/, command)
+      assert.equal(rewrite(command), null, command)
+    }
+    assert.match(rewrite("# it's all (old) files\ngrep -rn token app"), /--exclude=/)
+  })
+})
+
+test('finds a deny rule with no name at any depth, and covers a class, a brace and a whole project', () => {
+  withSecretFolder(({ toCall, add, search, dir }) => {
+    add('app/b/c/d/e/f/dist/vault/v.txt')
+    assert.match(checkToolCall(toCall('grep -rn token app/b', [], ['Read(**/vault/*)'])) ?? '', /holds a secret/)
+    add('other/key1.txt')
+    add('other/{id}.cert')
+    add('other/ok.txt')
+    const listed = parseGuardList(['{id}.cert'], dir, home)
+    const edit = rewriteToolCall(toCall('grep -rl token other', listed, ['Read(**/key[0-9].txt)']))
+    assert.equal(search(edit.toolInput.command).stdout.trim(), 'other/ok.txt')
+    assert.match(checkToolCall(toCall('grep -rn token other', [], ['Read(/**)'])) ?? '', /holds a secret/)
+  })
+})
+
+test('leaves secrets out after a cd that fails, and blocks a search that starts in a secret folder', () => {
+  withSecretFolder(({ check, rewrite, search, add, dir }) => {
+    add('app/vault/v.txt')
+    const secrets = parseGuardList(['*.pem', '*.key', 'secrets', 'app/vault/v.txt'], dir, home)
+    for (const command of ['cd nope; grep -rl token app', 'grep --directories=recurse -l token app']) {
+      assert.equal(check(command, secrets), null, command)
+    }
+    assert.match(rewrite('cd nope; grep -rl token app', secrets), /--exclude='v\.txt'/)
+    assert.equal(search(rewrite('cd nope; grep -rl token app', secrets)).stdout.trim(), 'app/Login.java')
+    assert.match(check('cd app && cd secrets && grep -rn token .') ?? '', /holds a secret/)
+  })
+})
+
+test('leaves out a listed name with a bracket, and each form of a Read deny rule', () => {
+  withSecretFolder(({ toCall, search, add }) => {
+    add('app/key[1].txt')
+    add('app/cert.p12')
+    const listed = parseGuardList(['*.pem', '*.key', 'secrets', 'key[1].txt'], '/', home)
+    const call = toCall('grep -rl token app', listed, ['Read(**/private.txt)', 'Read(**/*.{crt,p12})'])
+    assert.equal(search(rewriteToolCall(call).toolInput.command).stdout.trim(), 'app/Login.java')
+  })
+})
+
+test('blocks a search that reaches a deny rule that no flag can leave out', () => {
+  withSecretFolder(({ toCall, add }) => {
+    add('app/vault/v.txt')
+    for (const command of ['grep -rn token app', '(grep -rn token app/vault)', 'git grep -r token app']) {
+      assert.match(checkToolCall(toCall(command, [], ['Read(**/vault/*)'])) ?? '', /holds a secret/, command)
+    }
+  })
+})
+
+test('the hook answers a recursive grep with the edited command and no permission decision', () => {
+  const run = spawnSync(process.execPath, [join(import.meta.dirname, 'guard.mjs')], {
+    input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'grep -rn token src', timeout: 5 }, cwd }),
+    encoding: 'utf8',
+    env: { HOME: '/nonexistent', PATH: process.env.PATH },
+  })
+  assert.equal(run.status, 0)
+  const { hookSpecificOutput } = JSON.parse(run.stdout)
+  assert.equal(hookSpecificOutput.permissionDecision, undefined)
+  assert.equal(hookSpecificOutput.updatedInput.timeout, 5)
+  assert.match(hookSpecificOutput.updatedInput.command, /^grep -rn token src --exclude='\.env\*'/)
+  assert.match(hookSpecificOutput.additionalContext, /left secret files out/)
+})
+
+const grepTool = (glob) => {
+  const dir = mkdtempSync(join(tmpdir(), 'guard-'))
+  writeFileSync(join(dir, '.env'), 'token')
+  const reason = checkToolCall({ toolName: 'Grep', toolInput: { pattern: 'token', glob }, lastUserText: '', secretPaths: [], home, cwd: dir, currentBranch: 'x' })
+  rmSync(dir, { recursive: true })
+  return reason
+}
+
+test('a Grep passes when its glob skips the secret file, and else names the glob that does', () => {
+  for (const glob of ['*.java', '!.env*']) assert.equal(grepTool(glob), null, glob)
+  for (const glob of ['.env*', '*.{java,env}', '*.java .env']) assert.match(grepTool(glob), /holds a secret/, glob)
+  assert.match(grepTool(undefined), /\.env.*glob "!\.env\*"/)
 })
 
 test('blocks an edit of the guard or of the secret list unless the owner says guard', () => {

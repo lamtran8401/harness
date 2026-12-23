@@ -4,11 +4,12 @@
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { resolve } from 'node:path'
+import { basename, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isCodeWriteTo } from './code-writes.mjs'
-import { expandPath, hasEnvFile, hasListedSecret, hasPatternSecret, holdsSecret, isSecretPath, readGuardList, toSecretRoots } from './secret-paths.mjs'
-import { findInlineScripts, findProgram, isInterpreter, isShell, splitHeredocs, splitSegments, splitWords } from './shell-words.mjs'
+import { addExcludes, isEditableSearch, isSkippedByGlob, readDenyRules, toDenyEntries, toExcludes } from './search-excludes.mjs'
+import { expandPath, findReadSecret, hasListedSecret, isEnvFile, isSecretPath, parseGuardList, readGuardList, toSecretRoots } from './secret-paths.mjs'
+import { findInlineScripts, findProgram, isInterpreter, isShell, isPlainCommand, splitHeredocs, splitSegmentSpans, splitSegments, splitWords } from './shell-words.mjs'
 
 export { parseGuardList } from './secret-paths.mjs'
 
@@ -18,8 +19,8 @@ const SETTINGS_FILE = /\.claude\/settings(\.local)?\.json/
 const GUARD_FILE = /\.claude\/guard\.yml|plugins\/harness\/hooks(\/|$)/
 const SHELL_TOOLS = ['Bash', 'Monitor']
 const EDIT_TOOLS = ['Edit', 'Write', 'NotebookEdit']
-const SEARCH_TOOLS = /^(grep|egrep|rg|ag|ack)$/
-const VALUE_OPTIONS = new Set(['-A', '-B', '-C', '-e', '-f', '-m', '-t', '-T', '-g', '-M', '-j', '-d', '--type', '--type-not', '--glob', '--max-depth'])
+const SEARCH_TOOLS = /^(grep|egrep|fgrep|rg|ag|ack)$/
+const VALUE_OPTIONS = new Set(['-A', '-B', '-C', '-e', '-f', '-m', '-t', '-T', '-g', '-M', '-j', '-d', '--type', '--type-not', '--glob', '--iglob', '--include', '--exclude', '--exclude-dir', '--max-depth'])
 const REDIRECT = />{1,2}\s*(["']?)([^\s"';&|<>]+)\1/g
 const QUOTED = /["'`]([^"'`\n]+)["'`]/g
 
@@ -41,40 +42,77 @@ const findSearchedFolders = (words, home, cwd) => {
   return folders.length > 0 ? folders : [cwd]
 }
 
-const isRecursiveSearch = (words) => /^(rg|ag|ack)$/.test(words[0]) || words.slice(1).some((word) => /^-[a-zA-Z]*[rR]/.test(word) || word === '--recursive')
+const isRecursiveSearch = (words) => /^(rg|ag|ack)$/.test(words[0]) || words.slice(1).some((word) => /^-[a-zA-Z]*[rR]/.test(word) || word === '--recursive' || word === '--directories=recurse')
 
 const isHiddenSearch = (words) => words[0] !== 'rg' || words.some((word) => word === '--hidden' || /^-u{2,}/.test(word))
 
 const findFilePath = (toolInput) => toolInput.file_path ?? toolInput.notebook_path
 
-const toSubfolderReason = (folder) => `it searches ${folder}, which holds a secret; search a subfolder that holds none`
+const toSubfolderReason = (folder) =>
+  `it searches ${folder}, which holds a secret; run a plain grep -r or rg command, which leaves secrets out, or search a subfolder that holds none`
+
+// what a search must not read: the guard roots, and the Read deny rules of the settings
+const toSearchRoots = ({ secretPaths, denyRules, home, cwd, projectDir = cwd }) => [
+  ...toSecretRoots(secretPaths, home),
+  ...parseGuardList((resolveLazy(denyRules) ?? []).flatMap(toDenyEntries), projectDir, home),
+]
+
+// the recursive searches of the segments, each with the folders that it searches, after each `cd`
+const findSearches = (spans, { home, cwd }) => {
+  let dir = cwd
+  return spans.flatMap(({ text, end }) => {
+    const words = splitWords(text)
+    if (words[0] === 'cd' && words[1]) dir = expandPath(words[1], home, dir)
+    const start = words.findIndex((word) => SEARCH_TOOLS.test(basename(word.replace(/^\\/, ''))))
+    if (start < 0) return []
+    const search = [basename(words[start].replace(/^\\/, '')), ...words.slice(start + 1)]
+    if (!isRecursiveSearch(search)) return []
+    return [{ segment: text, end, words, search, program: search[0], folders: [...new Set([cwd, dir].flatMap((from) => findSearchedFolders(search, home, from)))] }]
+  })
+}
+
+// why a search can read a secret; a search that the guard edits is blocked only where no flag leaves the secret out
+const findShellSearchReason = ({ segment, words, search, program, folders }, canEdit, context) => {
+  const isEdited = canEdit && isEditableSearch(segment, words, program)
+  const roots = context.searchRoots()
+  const unnamed = isEdited ? roots.filter((root) => root instanceof RegExp && !root.secretName) : roots
+  // an edited search has no flag for an unnamed secret, so the walk for one goes all the way down
+  const reading = { readsEnv: !isEdited && isHiddenSearch(search), isSkipped: () => false, isDeep: isEdited }
+  const holds = (folder) =>
+    isSecretPath(folder, roots) || (!isEdited && hasListedSecret(folder, roots)) || Boolean(findReadSecret(folder, unnamed, reading))
+  const folder = folders.find(holds)
+  return folder ? toSubfolderReason(folder) : null
+}
 
 // the secrets that the segments of a shell command name or search
-const checkShellSecrets = (segments, { roots, home, cwd }) => {
-  for (const words of segments.map(splitWords)) {
-    if (toPathWords(words).some((word) => isSecretPath(expandPath(word, home, cwd), roots))) return 'the command names a secret file'
-    const start = words.findIndex((word) => SEARCH_TOOLS.test(word))
-    if (start < 0 || !isRecursiveSearch(words.slice(start))) continue
-    const search = words.slice(start)
-    const folder = findSearchedFolders(search, home, cwd).find(
-      (path) => hasListedSecret(path, roots) || hasPatternSecret(path, roots) || (isHiddenSearch(search) && hasEnvFile(path)),
-    )
-    if (folder) return toSubfolderReason(folder)
-  }
-  return null
+const checkShellSecrets = (spans, context, canEdit) => {
+  const { roots, home, cwd } = context
+  const isNamed = spans.some(({ text }) => toPathWords(splitWords(text)).some((word) => isSecretPath(expandPath(word, home, cwd), roots)))
+  if (isNamed) return 'the command names a secret file'
+  return findSearches(spans, context).map((search) => findShellSearchReason(search, canEdit, context)).find(Boolean) ?? null
+}
+
+// why a Grep call can read a secret, or null when its glob skips each one
+const findGrepReason = (folder, glob, roots) => {
+  if (hasListedSecret(folder, roots)) return toSubfolderReason(folder)
+  const secret = findReadSecret(folder, roots, { readsEnv: true, isSkipped: (name) => isSkippedByGlob(name, glob) })
+  if (!secret) return null
+  if (!isEnvFile(basename(secret))) return toSubfolderReason(folder)
+  return `it searches ${folder}, which holds a secret: ${relative(folder, secret)}; skip it with the glob "!.env*", or search a subfolder that holds none`
 }
 
 // a script names a secret: a shell script by its commands, another script by the paths in its quotes
 const findScriptSecret = ({ program, body }, context) => {
-  if (isShell(program)) return checkShellSecrets(splitSegments(splitHeredocs(body).outside), context)
+  if (isShell(program)) return checkShellSecrets(splitSegmentSpans(splitHeredocs(body).outside), context, false)
   const literals = [...body.matchAll(QUOTED)].map((match) => match[1])
   return literals.some((literal) => isSecretPath(expandPath(literal, context.home, context.cwd), context.roots)) ? 'the script names a secret file' : null
 }
 
 const checkScriptSecrets = (scripts, context) => scripts.map((script) => findScriptSecret(script, context)).find(Boolean) ?? null
 
-const checkSecrets = ({ toolName, toolInput, secretPaths, home, cwd }, shell) => {
-  const context = { roots: toSecretRoots(secretPaths, home), home, cwd }
+const checkSecrets = (call, shell) => {
+  const { toolName, toolInput, secretPaths, home, cwd } = call
+  const context = { roots: toSecretRoots(secretPaths, home), searchRoots: () => toSearchRoots(call), home, cwd }
   if (EDIT_TOOLS.includes(toolName) || toolName === 'Read') {
     const file = findFilePath(toolInput)
     return file && isSecretPath(expandPath(file, home, cwd), context.roots) ? 'it reads or writes a secret file' : null
@@ -82,10 +120,10 @@ const checkSecrets = ({ toolName, toolInput, secretPaths, home, cwd }, shell) =>
   if (toolName === 'Grep') {
     const folder = expandPath(toolInput.path ?? cwd, home, cwd)
     if (isSecretPath(folder, context.roots)) return 'it searches a secret file'
-    return holdsSecret(folder, context.roots) ? toSubfolderReason(folder) : null
+    return findGrepReason(folder, toolInput.glob, context.roots)
   }
   if (!shell) return null
-  return checkShellSecrets(shell.segments, context) || checkScriptSecrets(shell.scripts, context)
+  return checkShellSecrets(splitSegmentSpans(shell.outside), context, shell.canEdit) || checkScriptSecrets(shell.scripts, context)
 }
 
 const findGitCall = (words) => {
@@ -200,11 +238,13 @@ const checkYolo = ({ toolInput, lastUserText }) => {
 const toShell = (command) => {
   const { outside, scripts } = splitHeredocs(command)
   const segments = splitSegments(outside)
-  return { segments, scripts: [...scripts.filter((script) => isInterpreter(script.program)), ...findInlineScripts(segments)] }
+  return { outside, canEdit: isPlainCommand(command), segments, scripts: [...scripts.filter((script) => isInterpreter(script.program)), ...findInlineScripts(segments)] }
 }
 
+const readShellCommand = ({ toolName, toolInput }) => (SHELL_TOOLS.includes(toolName) ? String(toolInput.command ?? '') : '')
+
 export const checkToolCall = (call) => {
-  const command = SHELL_TOOLS.includes(call.toolName) ? String(call.toolInput.command ?? '') : ''
+  const command = readShellCommand(call)
   const shell = command ? toShell(command) : null
   const reason =
     checkSecrets(call, shell) ||
@@ -215,6 +255,20 @@ export const checkToolCall = (call) => {
     (call.toolName === 'Skill' && checkYolo(call))
   return reason || null
 }
+
+// the tool input of an allowed shell call whose recursive searches leave each secret out, or null with no such search
+export const rewriteToolCall = (call) => {
+  const command = readShellCommand(call)
+  if (!command || !isPlainCommand(command)) return null
+  const searches = findSearches(splitSegmentSpans(command), call).filter(({ segment, words, program }) => isEditableSearch(segment, words, program))
+  if (searches.length === 0) return null
+  const edit = addExcludes(command, searches, toExcludes(toSearchRoots(call)))
+  return { toolInput: { ...call.toolInput, command: edit.command }, note: `The guard left secret files out of this search: ${edit.names.join(', ')}.` }
+}
+
+// the answer of the hook that replaces the tool input; with no permission decision, the permission rules still apply
+const toHookAnswer = ({ toolInput, note }) =>
+  JSON.stringify({ hookSpecificOutput: { hookEventName: 'PreToolUse', updatedInput: toolInput, additionalContext: note } })
 
 const parseLine = (line) => {
   try {
@@ -261,16 +315,24 @@ const main = () => {
     const input = JSON.parse(readFileSync(0, 'utf8'))
     const home = homedir()
     const cwd = input.cwd ?? process.cwd()
-    const reason = checkToolCall({
+    const projectDir = process.env.CLAUDE_PROJECT_DIR ?? cwd
+    const call = {
       toolName: input.tool_name,
       toolInput: input.tool_input ?? {},
       lastUserText: () => readLastUserText(input.transcript_path),
       currentBranch: (dir) => readCurrentBranch(dir),
-      secretPaths: readGuardList(process.env.CLAUDE_PROJECT_DIR ?? cwd, home),
+      secretPaths: readGuardList(projectDir, home),
+      denyRules: () => readDenyRules(home, projectDir),
+      projectDir,
       home,
       cwd,
-    })
-    if (!reason) return 0
+    }
+    const reason = checkToolCall(call)
+    if (!reason) {
+      const edit = rewriteToolCall(call)
+      if (edit) console.log(toHookAnswer(edit))
+      return 0
+    }
     console.error(`Blocked by the harness guard: ${reason}. Ask the owner, or let the owner run it with "!".`)
     return 2
   } catch (error) {

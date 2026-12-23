@@ -14,14 +14,25 @@ export const isInterpreter = (name) => INTERPRETERS.test(name)
 
 export const isShell = (name) => SHELLS.test(name)
 
+// a comment, or quoted text that reads in one way: no escaped quote, and no command substitution. One pass from
+// the left, so a quote in a comment opens nothing, and a # in quotes opens no comment.
+const PLAIN_TEXT = /(?<![^\s;&|])#[^\n]*|'[^']*'|"(?:[^"\\`$]|\\[^"\\]|\\\\|\$(?!\())*"/g
+// an escape, a quote with no end, a subshell, a substitution, a heredoc or $'...'
+const UNCERTAIN_TEXT = /['"\\`()]|<<|\$ Q /
+
+// whether the segments and words of the command are certain, so that the guard can edit it
+export const isPlainCommand = (command) => !UNCERTAIN_TEXT.test(command.replace(PLAIN_TEXT, (text) => (text.startsWith('#') ? '' : ' Q ')))
+
 // splits on ; & | and new lines that sit outside quotes; a # that starts a word outside quotes opens a comment,
-// which ends with the line
-export const splitSegments = (command) => {
-  const segments = ['']
+// which ends with the line. Each segment comes with the index in the command where its text ends.
+export const splitSegmentSpans = (command) => {
+  const spans = [{ text: '', end: 0 }]
   let quote = ''
   let isComment = false
   let previous = '\n'
+  let position = 0
   for (const char of command) {
+    position += char.length
     if (isComment) isComment = char !== '\n'
     else if (quote) quote = char === quote ? '' : quote
     else if (char === '#' && /[\s;&|]/.test(previous)) isComment = true
@@ -29,13 +40,17 @@ export const splitSegments = (command) => {
     previous = char
     if (isComment) continue
     if (!quote && ';&|\n'.includes(char)) {
-      segments.push('')
+      spans.push({ text: '', end: position })
       continue
     }
-    segments[segments.length - 1] += char
+    const span = spans.at(-1)
+    span.text += char
+    if (!/\s/.test(char)) span.end = position
   }
-  return segments.map((segment) => segment.trim()).filter(Boolean)
+  return spans.map(({ text, end }) => ({ text: text.trim(), end })).filter(({ text }) => text)
 }
+
+export const splitSegments = (command) => splitSegmentSpans(command).map(({ text }) => text)
 
 export const splitWords = (segment) => segment.match(/"[^"]*"|'[^']*'|[^\s<>()]+/g)?.map((word) => word.replace(/^["']|["']$/g, '')) ?? []
 

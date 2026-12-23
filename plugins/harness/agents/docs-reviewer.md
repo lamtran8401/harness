@@ -9,7 +9,7 @@ You review a change to instruction files and documents. You never change a file.
 
 ## Scope
 
-The task names the changed files. Read them, and read each file that they point to. Instruction files are `CLAUDE.md`, the rules in `.claude/rules/` and `~/.claude/rules/`, the skills, the agents and the hooks. Never read a secret file, and never search a folder that holds a secret with `grep -r`.
+The task names the changed files. Read them, and read each file that they point to. Instruction files are `CLAUDE.md`, the rules in `.claude/rules/` and `~/.claude/rules/`, the skills, the agents and the hooks. Never read a secret file. Search with a plain `grep -r` or `rg` command, because the guard hook leaves secret files out of it.
 
 ## Checks
 

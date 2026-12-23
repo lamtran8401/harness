@@ -22,12 +22,21 @@ The hook blocks each of these calls and tells the model to ask the owner. It che
 
 | Guard | Blocks |
 |---|---|
-| Secrets | A read, an edit or a shell command on an env file, `.npmrc`, `~/.ssh`, `~/.aws`, `~/.config/gh`, or an entry of `.claude/guard.yml` of the workspace. A recursive search of a folder that holds one |
+| Secrets | A read, an edit or a shell command on an env file, `.npmrc`, `~/.ssh`, `~/.aws`, `~/.config/gh`, or an entry of `.claude/guard.yml` of the workspace. A recursive search that reaches one, in the two cases below |
 | Destructive git | A force push, a push to `main`, `master` or `develop`, `reset --hard`, `clean -f` and `branch -D` |
 | AI credit | A commit or a `gh` pull request command whose message holds `Co-Authored-By`, "Generated with" or a session link |
 | Settings | An edit of `.claude/settings.json` or `.claude/settings.local.json` |
 | Guard files | An edit of `.claude/guard.yml` or of the hook files, when the last owner message does not hold the word "guard" |
 | Yolo | The `yolo` skill, when the last owner message does not hold the word "yolo" |
+
+For a recursive `grep`, `egrep`, `fgrep` or `rg` command, the hook does not block: it adds flags that leave each secret out. The names come from the built-in list, `.claude/guard.yml` and the `Read(...)` deny rules of the settings. `grep` leaves out a name in each folder, so the entry `config/prod` leaves out each file and folder named `prod`. The hook blocks the search in two cases:
+
+- The hook cannot add the flags, and the folder holds a secret. This covers `ag`, `git grep`, `bash -c`, and a command with a subshell, `$(...)`, a heredoc, an escape outside quotes or an escaped quote.
+- No flag can leave the secret out, such as for the entry `config/*` or for a search inside a secret folder.
+
+The Grep tool keeps the block: its `glob` can skip an env file, such as `!.env*`.
+
+This stops mistakes only. A wildcard such as `cat app/.en*`, `find -exec`, a copy of a folder, git history or a script can still read a secret.
 
 A command that the owner runs with `!` does not pass through a hook. A plugin cannot carry a rule, so the rules live beside the plugin and not in it.
 
