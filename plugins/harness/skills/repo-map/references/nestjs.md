@@ -81,8 +81,10 @@ Validation:
 
 Error handling:
 
-- Throw `HttpException` subclasses (`NotFoundException`) from the HTTP layer. Unknown errors become a `500` with "Internal server error" (docs.nestjs.com/exception-filters).
-- For domain errors, throw a domain error class in the service. A filter registered with `APP_FILTER` maps it to a status. A filter that uses `APP_FILTER` can use dependency injection (same page).
+- A business rejection is a return value. The flow returns it, and the controller maps it to a status with an `HttpException` subclass, such as `ConflictException` (synthesis, from the rule `code.md`).
+- Throw when something is broken. An unknown error becomes a `500` with "Internal server error" (docs.nestjs.com/exception-filters).
+- Use a filter for a broken thing that needs its own status or log. A filter registered with `APP_FILTER` can use dependency injection (same page).
+- When an existing repo throws domain errors in its services, keep that convention.
 - Synthesis: for a custom filter, extend `BaseExceptionFilter` and delegate the cases that you do not handle.
 
 Testing layout:
@@ -159,7 +161,7 @@ Testing layout:
 | Read config through `ConfigService` or a `registerAs` namespace. | Read `process.env` in a service. | One validated, typed source. |
 | Use migrations in production. | Use `synchronize: true`. | The docs warn of data loss. |
 | Return response DTOs. | Return an entity with internal fields. | Avoids a data leak and a schema lock. |
-| Throw Nest exceptions or mapped domain errors. | Catch an error and return `null` or log only. | A swallowed error hides a defect. |
+| Return a business rejection, and map it in the controller. Throw when something is broken. | Catch an error and return `null` or log only. | A swallowed error hides a defect. |
 | Write the unit test next to the file, the e2e test in `test/`. | Create a new test layout. | Matches the Nest docs and the CLI. |
 | Keep the repo's ORM, transport, package manager and Nest version. | Swap one because the target looks better. | That is a migration. The owner decides. |
 | Add a port only at a real seam. | Add an interface for each class. | An interface with one user adds code and no value (synthesis). |
