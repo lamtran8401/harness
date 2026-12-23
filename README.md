@@ -24,7 +24,7 @@ A change that adds or changes no type, flow or module has no frame. The agent bu
 | Part | Path | Holds |
 |---|---|---|
 | Rules | `rules/` | `workflow.md` and `writing.md` load at the start of each session. `code.md` loads with a TypeScript file, `security.md` with a TypeScript or SQL file, and `nestjs.md` with a NestJS file |
-| Guard | `plugins/harness/hooks/` | `guard.mjs` checks a tool call before it runs. `secret-paths.mjs` knows the secrets and `guard.yml`, `search-excludes.mjs` what a search leaves out, `git-losses.mjs` the git commands that lose work, `shell-words.mjs` splits a shell command, and `code-writes.mjs` finds the file that a script writes |
+| Guard | `plugins/harness/hooks/` | `guard.mjs` checks a tool call before it runs. `secret-paths.mjs` knows the secrets and `guard.yml`, `search-excludes.mjs` what a search leaves out, `shell-words.mjs` splits a shell command, and `code-writes.mjs` finds the file that a script writes |
 | Skills | `plugins/harness/skills/` | On each change: `draft-frame`, `self-review`. When the work fits: `diagnosing-bugs`, `repo-map`. Only when the owner types the name, such as `/harness:challenge-idea`: `challenge-idea`, `map-decisions`, `research-method`, `domain-modeling`, `codebase-design` |
 | Agents | `plugins/harness/agents/` | `verifier` checks a change that has a frame, once after `self-review`. `researcher` reads primary sources and writes one file in `docs/references/`. `docs-reviewer` reviews instruction files and documents. It runs once when a change can break another file, such as a rename, and not for wording. The owner can call it at any time with `@agent-harness:docs-reviewer` |
 | Config | `config/` | The recommended settings with their merge script, and a status line |
@@ -38,14 +38,13 @@ The hook blocks each of these calls and tells the model to ask the owner. It che
 | Guard | Blocks |
 |---|---|
 | Secrets | A read, an edit or a shell command on an env file, `.npmrc`, `~/.ssh`, `~/.aws`, `~/.config/gh`, or an entry of `.claude/guard.yml` of the workspace. A recursive search that reaches one, in the two cases below |
-| Destructive git | A force push, a push to `main`, `master` or `develop`, `push --mirror` and `--all`, `reset --hard`, `clean -f`, `branch -D`, `stash drop` and `clear`, a forced checkout, switch or `worktree remove`, and a restore of a folder, such as `git restore .` or `git checkout -- src`. Git inside `bash -c "..."` counts too |
+| Push | A force push, a push to `main`, `master` or `develop`, and a push of every branch, such as `push --mirror` or `--all`. A push inside `bash -c "..."` counts too |
 | AI credit | A commit or a `gh` pull request command whose message holds `Co-Authored-By`, "Generated with" or a session link |
 | Settings | An edit of `.claude/settings.json` or `.claude/settings.local.json` |
 
-The hook makes Claude Code ask the owner first before these calls:
+The hook makes Claude Code ask the owner first before an edit of `.claude/guard.yml` or of the hook files.
 
-- An edit of `.claude/guard.yml` or of the hook files.
-- A git command that throws away the uncommitted changes of a named file, such as `git restore src/refund.ts`.
+The guard does not check a git command that loses local work, because Claude Code covers most of them. [Auto mode](https://code.claude.com/docs/en/permission-modes) blocks `git reset --hard`, `git restore .`, `git checkout -- .`, `git clean -fd` and `git stash drop` by default. Manual mode asks before each one. Auto mode is a model, so it can miss one. For this reason, the workspace settings also deny `git reset --hard` and `git clean`, and the skill `self-review` tells the agent to undo with an edit. The list of auto mode does not name `git branch -D`, or a restore of one file. `git reflog` can find the commits of a deleted branch, but not an uncommitted change.
 
 For a recursive `grep`, `egrep`, `fgrep` or `rg` command, the hook does not block: it adds flags that leave each secret out. The names come from the built-in list, `.claude/guard.yml` and the `Read(...)` deny rules of the settings. `grep` leaves out a name in each folder, so the entry `config/prod` leaves out each file and folder named `prod`. The hook blocks the search in two cases:
 

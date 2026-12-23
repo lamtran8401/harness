@@ -37,38 +37,18 @@ test('blocks a Grep of a folder that holds a secret, and allows a search of anot
   assert.equal(check('Grep', { pattern: 'token', path: '/work/space/src' }), null)
 })
 
-test('blocks a force push, a push to a main branch, a hard reset, a clean and a forced branch delete', () => {
+test('blocks a force push, a push to a main branch and a push of every branch, also inside a shell string', () => {
   assert.match(bash('git push --force origin feature/x'), /force push/)
   assert.match(bash('git push --force-with-lease'), /force push/)
   assert.match(bash('git push -f'), /force push/)
   assert.match(bash('git push origin develop'), /main branch/)
   assert.match(bash('git push --mirror'), /every branch/)
-  assert.match(bash('git reset --hard origin/develop'), /hard reset/)
-  assert.match(bash('git clean -fd'), /clean/)
-  assert.match(bash('git branch -D feature/x'), /branch delete/)
+  assert.match(bash('bash -c "cd app && git push origin main"'), /main branch/)
 })
 
-// a build keeps its code uncommitted, so a restore of a folder or a stash that is gone loses the work of the agent
-test('blocks git commands that throw away uncommitted work in bulk, asks for a named file, and lets the others pass', () => {
-  const dir = mkdtempSync(join(tmpdir(), 'guard-'))
-  mkdirSync(join(dir, 'src'))
-  writeFileSync(join(dir, 'src', 'refund.ts'), 'export {}')
-  const answer = (command) => {
-    const call = { toolName: 'Bash', toolInput: { command }, secretPaths, home, cwd: dir, currentBranch: 'feature/x' }
-    return checkToolCall(call) ? 'block' : findQuestion(call) ? 'ask' : 'pass'
-  }
-  const commands = {
-    block: ['git restore .', 'git checkout -- src', 'git checkout -f main', 'git stash drop', 'git --no-pager reset --hard', 'git diff --name-only | xargs git checkout --', 'bash -c "cd src && git restore ."'],
-    ask: ['git restore src/refund.ts', 'git checkout src/refund.ts', 'cd src && git checkout HEAD -- refund.ts'],
-    pass: ['git checkout main', 'git checkout -b src', 'git switch main', 'git restore --staged .', 'git stash', 'git stash pop'],
-  }
-  for (const [expected, list] of Object.entries(commands)) for (const command of list) assert.equal(answer(command), expected, command)
-  rmSync(dir, { recursive: true })
-})
-
-test('allows a normal push of a feature branch and a soft reset', () => {
+test('allows a normal push of a feature branch, and leaves a local git command to the permission mode', () => {
   assert.equal(bash('git push -u origin feature/PROJ-1-export'), null)
-  assert.equal(bash('git reset --soft HEAD~1'), null)
+  assert.equal(bash('git restore src/refund.ts'), null)
 })
 
 test('blocks a commit or a pull request that credits an AI tool, and allows a plain one', () => {
@@ -87,9 +67,9 @@ test('blocks an edit of the Claude settings, and allows a read of them', () => {
 test('exits 2 with the reason for a blocked call, and 0 for an allowed one', () => {
   const run = (input) =>
     spawnSync(process.execPath, [join(import.meta.dirname, 'guard.mjs')], { input: JSON.stringify(input), encoding: 'utf8' })
-  const blocked = run({ tool_name: 'Bash', tool_input: { command: 'git reset --hard' }, cwd })
+  const blocked = run({ tool_name: 'Bash', tool_input: { command: 'git push --force' }, cwd })
   assert.equal(blocked.status, 2)
-  assert.match(blocked.stderr, /hard reset/)
+  assert.match(blocked.stderr, /force push/)
   const allowed = run({ tool_name: 'Bash', tool_input: { command: 'git status' }, cwd })
   assert.equal(allowed.status, 0)
 })
@@ -451,8 +431,7 @@ test('checks a Monitor command, a secret read inside a script, and a grep of a f
   rmSync(dir, { recursive: true })
 })
 
-test('reads an AI credit only at the start of a line, and a branch delete with grouped flags', () => {
+test('reads an AI credit only at the start of a line', () => {
   assert.equal(bash('git commit -m "docs: note the claude.ai/code link rule"'), null)
   assert.match(bash('git commit -m "fix: x\n\nhttps://claude.ai/code/session_1"'), /AI credit/)
-  assert.match(bash('git branch -df old'), /forced branch delete/)
 })

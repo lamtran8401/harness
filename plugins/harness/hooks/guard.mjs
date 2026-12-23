@@ -1,5 +1,5 @@
-// PreToolUse guard: blocks a tool call that reads a secret, destroys git work, credits an AI tool or edits the
-// Claude settings, and asks the owner before a call that changes the guard or restores a file. Exit 2 blocks the call.
+// PreToolUse guard: blocks a tool call that reads a secret, pushes to a main branch or by force, credits an AI tool
+// or edits the Claude settings, and asks the owner before a call that changes the guard. Exit 2 blocks the call.
 // It guards against mistakes, not against a hostile model: a shell can always hide a path from a text check.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
@@ -7,7 +7,6 @@ import { homedir } from 'node:os'
 import { basename, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isCodeWriteTo } from './code-writes.mjs'
-import { findLossReason, findLostFiles } from './git-losses.mjs'
 import { addExcludes, isEditableSearch, isSkippedByGlob, readDenyRules, toDenyEntries, toExcludes } from './search-excludes.mjs'
 import { expandPath, findReadSecret, hasListedSecret, isEnvFile, isSecretPath, parseGuardList, readGuardList, toSecretRoots } from './secret-paths.mjs'
 import { findInlineScripts, findProgram, isInterpreter, isShell, isPlainCommand, splitHeredocs, splitSegmentSpans, splitSegments, splitWords } from './shell-words.mjs'
@@ -169,10 +168,11 @@ const findGitCalls = (segments, { home, cwd }) => {
   })
 }
 
-// git commands that destroy work; a push reads the branch of the repo that it runs in
-const checkGit = (shell, { currentBranch }) =>
+// a push reads the branch of the repo that it runs in
+const checkPushes = (shell, { currentBranch }) =>
   shell.gitCalls
-    .map((call) => (call.subcommand === 'push' ? checkPush(call.args, () => resolveLazy(currentBranch, call.dir)) : findLossReason(call)))
+    .filter(({ subcommand }) => subcommand === 'push')
+    .map(({ args, dir }) => checkPush(args, () => resolveLazy(currentBranch, dir)))
     .find(Boolean) ?? null
 
 const isGithubMessage = (words) => {
@@ -236,7 +236,7 @@ export const checkToolCall = (call) => {
   const shell = command ? toShell(command, call) : null
   const reason =
     checkSecrets(call, shell) ||
-    (shell && checkGit(shell, call)) ||
+    (shell && checkPushes(shell, call)) ||
     (shell && checkAiCredit(command, shell, call.cwd)) ||
     checkSettings(call, shell)
   return reason || null
@@ -246,9 +246,7 @@ export const checkToolCall = (call) => {
 export const findQuestion = (call) => {
   const command = readShellCommand(call)
   const shell = command ? toShell(command, call) : null
-  if (isEditOf(call, shell, GUARD_FILE)) return 'This changes the guard or its list of secrets. Go on?'
-  const files = shell?.gitCalls.flatMap(findLostFiles) ?? []
-  return files.length > 0 ? `This throws away the uncommitted changes in ${files.join(', ')}. Go on?` : null
+  return isEditOf(call, shell, GUARD_FILE) ? 'This changes the guard or its list of secrets. Go on?' : null
 }
 
 // the tool input of an allowed shell call whose recursive searches leave each secret out, or null with no such search
