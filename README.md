@@ -111,6 +111,8 @@ The skills and the rules expect this shape. Run `./install.sh scaffold [folder]`
 | `projects/` | One repo for each area. The workspace repo tracks none of them |
 | `CLAUDE.md` | The areas of the workspace, with the install, the checks and the test command of each. It names each lint that runs with `--fix` |
 | `tasks/<task>/` | `task.md`: the accepted frame, the decisions with their reason, and the next step. A change with no frame needs no folder. In a repo that is opened alone, the folder sits in the repo |
+| `tasks/done/<task>/` | The finished tasks. A folder moves here only when the owner says that the task is done, so each folder directly under `tasks/` is open |
+| `tasks/backlog.md` | One line for each idea. Only for a project with no issue tracker, such as Jira |
 | `docs/references/` | Research of the workspace |
 | `docs/adr/` | Decision records that cover several repos |
 | `.claude/rules/` | The rules of the workspace only, such as its branch names |
