@@ -7,7 +7,7 @@ description: Checks a finished change before the owner reads it, then writes a s
 
 Goal: the owner reads the code once, and fast.
 
-1. Run the type check, the lint and the tests of the repo, and its `verify` skill when it has one. Fix what fails in the code below the frame.
+1. Run the type check, the lint and the tests of the repo, and its `verify` skill when it has one. Fix what fails in the code below the frame. Run `ste-check` on each changed Markdown file in English.
 2. Compare the frame files with the commit in `task.md`. Undo each change that the owner did not accept, or name it in the report. No `it.todo` is left, and each scenario keeps its name.
 3. Read the diff as a developer who sees it for the first time. Where you must stop to guess, rename the thing or move it back into the flow. Remove each function, type and comment that says nothing new.
 4. Read each part that touches money, data, access or concurrency once more. Ask what happens on a second call, on two calls at once, and for another customer.

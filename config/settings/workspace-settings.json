@@ -20,6 +20,7 @@
       "Bash(cargo clippy*)",
       "Bash(cargo fmt*)",
       "Bash(cargo build*)",
+      "Bash(ste-check *)",
       "Bash(claude plugin validate*)",
       "Bash(pnpm test*)",
       "Bash(pnpm typecheck*)",

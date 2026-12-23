@@ -27,7 +27,7 @@ A change that adds or changes no type, flow or module has no frame, and the agen
 | Guard | `plugins/harness/hooks/` | `guard.mjs` checks a tool call before it runs. `accepted-frames.mjs` knows an accepted frame, `secret-paths.mjs` the secrets and `guard.yml`, `search-excludes.mjs` what a search leaves out, `shell-words.mjs` splits a shell command, and `code-writes.mjs` finds the file that a script writes |
 | Skills | `plugins/harness/skills/` | On each change: `draft-frame`, `self-review`. When the work fits: `diagnosing-bugs`, `repo-map`. Only when the owner types the name, such as `/harness:challenge-idea`: `challenge-idea`, `map-decisions`, `research-method`, `domain-modeling`, `codebase-design` |
 | Config | `config/` | The recommended settings with their merge script, and a status line |
-| Tools | `tools/` | `scaffold.sh`, which creates the folders and files of a workspace. `skill-trigger`, a test that a skill loads from its usual prompts |
+| Tools | `tools/` | `ste-check`, a checker for English text. `scaffold.sh`, which creates the folders and files of a workspace. `skill-trigger`, a test that a skill loads from its usual prompts |
 | Docs | `docs/` | The research behind the rules `code.md` (`code-style-sources.md`) and `security.md` (`secure-coding-sources.md`) |
 
 ## Guard
@@ -65,10 +65,10 @@ Run `./install.sh`. On a terminal it shows a menu. Each command also runs on its
 
 | Command | Does |
 |---|---|
-| `./install.sh install` | Adds the plugin `harness@local`, and links the rules at `~/.claude/rules/harness` and the folder at `~/.claude/harness`. It removes the `ste-check` command of an older version. It merges the general settings into the user settings, and asks before each step. It is safe to run again |
+| `./install.sh install` | Adds the plugin `harness@local`, and links the rules at `~/.claude/rules/harness` and the folder at `~/.claude/harness`. It links the command `ste-check` at `~/.local/bin/ste-check`, which must be in `PATH`. It merges the general settings into the user settings, and asks before each step. It is safe to run again |
 | `./install.sh update` | Runs `git pull --ff-only`, then `install` |
 | `./install.sh status` | Checks each part, and tests that the guard blocks a secret and that the status line renders |
-| `./install.sh clean` | Removes the plugin, the marketplace and the two links. It keeps your settings, the backups and the state |
+| `./install.sh clean` | Removes the plugin, the marketplace, the two links and the `ste-check` command. It keeps your settings, the backups and the state |
 | `./install.sh clean --full` | Also removes the general settings that the install added, restores the old personal rules, and removes the state |
 | `./install.sh reinstall` | `clean`, then `install` |
 | `./install.sh scaffold [folder]` | Creates the folders, `guard.yml` and the settings file of a workspace, after a dry run and a question. See "What a workspace provides" |
@@ -126,7 +126,7 @@ A rule of `deny` wins over `ask`, and `ask` wins over `allow`, in whichever sett
 
 ## Checks
 
-- `bun test --timeout 60000 ./tools ./plugins ./config` runs the tests of the scaffold, the installer, the guard and the settings merge. The installer test runs in a throwaway home, takes about 5 seconds, and skips when `claude` is not installed.
+- `bun test --timeout 60000 ./tools ./plugins ./config` runs the tests of `ste-check`, the scaffold, the installer, the guard and the settings merge. The installer test runs in a throwaway home, takes about 5 seconds, and skips when `claude` is not installed.
 - `claude plugin validate .` checks the marketplace and the plugin.
 - `bun ~/.claude/harness/tools/skill-trigger/run.mjs ~/.claude/harness/tools/skill-trigger/evals.md <out.json>`, run from a workspace, checks that each skill that the agent loads by itself does so from its usual prompts.
 
