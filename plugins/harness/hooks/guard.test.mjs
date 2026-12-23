@@ -356,7 +356,11 @@ test('blocks the call when the guard itself fails', () => {
 })
 
 test('the wrapper blocks the call when it finds no bun', () => {
-  const run = spawnSync('/bin/sh', [join(import.meta.dirname, 'run-guard.sh')], { input: '{}', encoding: 'utf8', env: { HOME: '/nonexistent', PATH: '/nonexistent' } })
+  // a stub of find-runtime.sh, because the real one also looks in fixed folders that can hold bun on this machine
+  const dir = mkdtempSync(join(tmpdir(), 'guard-'))
+  writeFileSync(join(dir, 'run-guard.sh'), readFileSync(join(import.meta.dirname, 'run-guard.sh')))
+  writeFileSync(join(dir, 'find-runtime.sh'), 'find_bun() { return 1; }\n')
+  const run = spawnSync('/bin/sh', [join(dir, 'run-guard.sh')], { input: '{}', encoding: 'utf8' })
   assert.equal(run.status, 2)
   assert.match(run.stderr, /needs bun/)
 })
