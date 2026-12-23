@@ -1,12 +1,11 @@
 // PreToolUse guard: blocks a tool call that reads a secret, destroys git work, credits an AI tool or edits the
-// Claude settings, and asks the owner before a call that changes an accepted frame or the guard. Exit 2 blocks the call.
+// Claude settings, and asks the owner before a call that changes the guard. Exit 2 blocks the call.
 // It guards against mistakes, not against a hostile model: a shell can always hide a path from a text check.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { isAcceptedFrame } from './accepted-frames.mjs'
 import { isCodeWriteTo } from './code-writes.mjs'
 import { addExcludes, isEditableSearch, isSkippedByGlob, readDenyRules, toDenyEntries, toExcludes } from './search-excludes.mjs'
 import { expandPath, findReadSecret, hasListedSecret, isEnvFile, isSecretPath, parseGuardList, readGuardList, toSecretRoots } from './secret-paths.mjs'
@@ -223,22 +222,6 @@ const isEditOf = (call, shell, pattern) => {
 
 const checkSettings = (call, shell) => (isEditOf(call, shell, SETTINGS_FILE) ? 'only the owner edits the Claude settings' : null)
 
-// the first accepted frame that the call changes: by an edit, or by a shell command after each `cd`
-const findChangedFrame = ({ toolName, toolInput, home, cwd }, shell) => {
-  if (EDIT_TOOLS.includes(toolName)) {
-    const file = expandPath(findFilePath(toolInput) ?? '', home, cwd)
-    return isAcceptedFrame(file) ? file : undefined
-  }
-  let dir = cwd
-  for (const segment of shell?.segments ?? []) {
-    const words = splitWords(segment)
-    if (words[0] === 'cd' && words[1]) dir = expandPath(words[1], home, dir)
-    const isFrame = (word) => isAcceptedFrame(expandPath(word, home, dir))
-    if (isWriteTo(segment, isFrame)) return words.find(isFrame)
-  }
-  return undefined
-}
-
 // a shell tool call split into the segments of its command and the scripts that it feeds to interpreters;
 // a heredoc that feeds another program, such as `cat > notes.md <<EOF`, is data, and its redirect is in the segments
 const toShell = (command) => {
@@ -264,9 +247,7 @@ export const checkToolCall = (call) => {
 export const findQuestion = (call) => {
   const command = readShellCommand(call)
   const shell = command ? toShell(command) : null
-  if (isEditOf(call, shell, GUARD_FILE)) return 'This changes the guard or its list of secrets. Go on?'
-  const frame = findChangedFrame(call, shell)
-  return frame ? `${basename(frame)} is an accepted frame. Change it?` : null
+  return isEditOf(call, shell, GUARD_FILE) ? 'This changes the guard or its list of secrets. Go on?' : null
 }
 
 // the tool input of an allowed shell call whose recursive searches leave each secret out, or null with no such search

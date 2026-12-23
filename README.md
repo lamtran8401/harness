@@ -24,7 +24,7 @@ A change that adds or changes no type, flow or module has no frame. The agent bu
 | Part | Path | Holds |
 |---|---|---|
 | Rules | `rules/` | `workflow.md` and `writing.md` load at the start of each session. `code.md` loads with a TypeScript file, `security.md` with a TypeScript or SQL file, and `nestjs.md` with a NestJS file |
-| Guard | `plugins/harness/hooks/` | `guard.mjs` checks a tool call before it runs. `accepted-frames.mjs` knows an accepted frame, `secret-paths.mjs` the secrets and `guard.yml`, `search-excludes.mjs` what a search leaves out, `shell-words.mjs` splits a shell command, and `code-writes.mjs` finds the file that a script writes |
+| Guard | `plugins/harness/hooks/` | `guard.mjs` checks a tool call before it runs. `secret-paths.mjs` knows the secrets and `guard.yml`, `search-excludes.mjs` what a search leaves out, `shell-words.mjs` splits a shell command, and `code-writes.mjs` finds the file that a script writes |
 | Skills | `plugins/harness/skills/` | On each change: `draft-frame`, `self-review`. When the work fits: `diagnosing-bugs`, `repo-map`. Only when the owner types the name, such as `/harness:challenge-idea`: `challenge-idea`, `map-decisions`, `research-method`, `domain-modeling`, `codebase-design` |
 | Agents | `plugins/harness/agents/` | `verifier` checks a change that has a frame, once after `self-review`. `researcher` reads primary sources and writes one file in `docs/references/`. `docs-reviewer` reviews instruction files and documents. It runs once when a change can break another file, such as a rename, and not for wording. The owner can call it at any time with `@agent-harness:docs-reviewer` |
 | Config | `config/` | The recommended settings with their merge script, and a status line |
@@ -42,10 +42,7 @@ The hook blocks each of these calls and tells the model to ask the owner. It che
 | AI credit | A commit or a `gh` pull request command whose message holds `Co-Authored-By`, "Generated with" or a session link |
 | Settings | An edit of `.claude/settings.json` or `.claude/settings.local.json` |
 
-The hook does not block these calls. It makes Claude Code ask the owner first:
-
-- The first change of an accepted frame: a `*.types.ts`, `*.flow.ts` or `*.screen.tsx` file that is committed and has no open change. It counts an edit and a shell command such as `sed -i`. A formatter or a script passes, so `self-review` compares the frame again.
-- An edit of `.claude/guard.yml` or of the hook files.
+The hook does not block an edit of `.claude/guard.yml` or of the hook files. It makes Claude Code ask the owner first.
 
 For a recursive `grep`, `egrep`, `fgrep` or `rg` command, the hook does not block: it adds flags that leave each secret out. The names come from the built-in list, `.claude/guard.yml` and the `Read(...)` deny rules of the settings. `grep` leaves out a name in each folder, so the entry `config/prod` leaves out each file and folder named `prod`. The hook blocks the search in two cases:
 

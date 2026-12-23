@@ -12,7 +12,7 @@ const secretPaths = ['/work/space/docs/secrets/', '/work/space/cloud-key.json', 
 
 const check = (toolName, toolInput) => checkToolCall({ toolName, toolInput, secretPaths, home, cwd, currentBranch: 'feature/x' })
 const bash = (command) => check('Bash', { command })
-const ask = (toolName, toolInput, dir = cwd) => findQuestion({ toolName, toolInput, home, cwd: dir })
+const ask = (toolName, toolInput) => findQuestion({ toolName, toolInput, home, cwd })
 
 test('blocks reading an env file and allows its example', () => {
   assert.match(check('Read', { file_path: '/work/space/app/.env.local' }), /secret/)
@@ -291,55 +291,15 @@ test('asks before an edit of the guard or of the secret list, and not before a r
   assert.equal(ask('Read', { file_path: '/h/harness/plugins/harness/hooks/guard.mjs' }), null)
 })
 
-const withFrameRepo = (run) => {
-  const dir = mkdtempSync(join(tmpdir(), 'frame-'))
-  const git = (...args) => spawnSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args])
-  mkdirSync(join(dir, 'returns'))
-  for (const file of ['return-order.types.ts', 'return-order.flow.ts', 'return-form.screen.tsx', 'refund.ts']) writeFileSync(join(dir, 'returns', file), 'export {}\n')
-  git('init', '-q')
-  git('add', '.')
-  git('commit', '-qm', 'frame')
-  run(dir)
-  rmSync(dir, { recursive: true })
-}
-
-test('asks before the first change of an accepted frame, by an edit or by a shell command', () => {
-  withFrameRepo((dir) => {
-    for (const file of ['return-order.types.ts', 'return-order.flow.ts', 'return-form.screen.tsx']) {
-      assert.match(ask('Edit', { file_path: join(dir, 'returns', file) }, dir) ?? '', /accepted frame/, file)
-    }
-    const changes = [
-      "sed -i 's/a/b/' returns/return-order.flow.ts",
-      'cd returns && echo x > return-order.types.ts',
-      'rm returns/return-form.screen.tsx',
-      'cp /tmp/x returns/return-order.flow.ts',
-    ]
-    for (const command of changes) assert.match(ask('Bash', { command }, dir) ?? '', /return-\S+ is an accepted frame/, command)
-    writeFileSync(join(dir, 'returns', 'return-order.flow.ts'), 'export const open = 1\n')
-    assert.equal(ask('Edit', { file_path: join(dir, 'returns', 'return-order.flow.ts') }, dir), null, 'the owner agreed to this change already')
-  })
-})
-
-test('does not ask for a leaf, a new frame, a read of a frame or a file outside git', () => {
-  withFrameRepo((dir) => {
-    writeFileSync(join(dir, 'returns', 'new.flow.ts'), 'export {}\n')
-    for (const file of ['refund.ts', 'new.flow.ts', 'missing.types.ts']) assert.equal(ask('Write', { file_path: join(dir, 'returns', file) }, dir), null, file)
-    assert.equal(ask('Bash', { command: 'cat returns/return-order.flow.ts > /tmp/copy.txt' }, dir), null)
-    assert.equal(ask('Read', { file_path: join(dir, 'returns', 'return-order.flow.ts') }, dir), null)
-  })
-  assert.equal(ask('Edit', { file_path: '/nonexistent/a.flow.ts' }), null)
-})
-
-test('the hook answers a frame edit with a question, and keeps secrets out of a search in the same command', () => {
-  withFrameRepo((dir) => {
-    const run = (tool_name, tool_input) => spawnSync(process.execPath, [join(import.meta.dirname, 'guard.mjs')], { input: JSON.stringify({ tool_name, tool_input, cwd: dir }), encoding: 'utf8' })
-    const edit = run('Edit', { file_path: join(dir, 'returns', 'return-order.flow.ts') })
-    assert.equal(edit.status, 0)
-    assert.equal(JSON.parse(edit.stdout).hookSpecificOutput.permissionDecision, 'ask')
-    const both = JSON.parse(run('Bash', { command: 'grep -rn token . ; rm returns/return-order.flow.ts' }).stdout).hookSpecificOutput
-    assert.equal(both.permissionDecision, 'ask')
-    assert.match(both.updatedInput.command, /--exclude='\.env\*'/)
-  })
+test('the hook answers with a question, and keeps secrets out of a search in the same command', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'guard-'))
+  const run = (tool_name, tool_input) => spawnSync(process.execPath, [join(import.meta.dirname, 'guard.mjs')], { input: JSON.stringify({ tool_name, tool_input, cwd: dir }), encoding: 'utf8' })
+  const edit = run('Edit', { file_path: join(dir, '.claude', 'guard.yml') })
+  assert.equal(edit.status, 0)
+  assert.equal(JSON.parse(edit.stdout).hookSpecificOutput.permissionDecision, 'ask')
+  const both = JSON.parse(run('Bash', { command: 'grep -rn token . ; rm .claude/guard.yml' }).stdout).hookSpecificOutput
+  assert.equal(both.permissionDecision, 'ask')
+  assert.match(both.updatedInput.command, /--exclude='\.env\*'/)
 })
 
 test('allows git commands that only name a protected word in a branch name or a message', () => {
