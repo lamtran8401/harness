@@ -9,10 +9,10 @@ Goal: the owner decides the shape while it is still one screen of code.
 
 1. Read `ARCHITECTURE.md`, the glossary when there is one, and the example that they name. Use the Explore agent for a wide search, but read each file that you will change yourself.
 2. Write the frame in the real files, with final names:
-   - `*.types.ts`: the types, with each state as a union.
+   - `*.types.ts`: the types, with each state as a union. Each type is a thing of the business. Write no type that only carries data from one of your functions to the next, such as a list of changes: compare and write in the flow.
    - `*.flow.ts`: the main function, in 40 lines or fewer. On the frontend, write `*.screen.tsx` with the component tree.
    - The entry point, when the change adds or changes one: the route or the message in the real controller or handler. Show its request and response types, and the answer for each rejection. It only checks the input and calls the flow, so write it whole.
-   - `*.spec.ts`: one `it.todo` for each scenario, in business words.
+   - `*.spec.ts`: one `it.todo` for each scenario, in business words. For a screen, name what the user sees at each moment, and the pause before it changes: while they type, while it loads, when it is empty and when it fails. A message shows when the thing that it names happens, never before.
 3. Give each function that the flow calls its final signature and one line that uses its own parameters, because an unused parameter fails the lint:
 
    ```ts
