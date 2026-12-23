@@ -23,7 +23,7 @@ The owner reads, understands and signs the code. Spend their attention on decisi
 
 ## Repo
 
-- Read `ARCHITECTURE.md`, the example that it names, and `docs/glossary.md` before the code. The conventions of the repo win over these rules.
+- Read `ARCHITECTURE.md`, the example that it names, and `docs/glossary.md` before the code. The conventions of the repo win over these rules. With no glossary, use the words of the code, and name each term that you had to choose.
 - A task with a frame keeps its context in `tasks/in-progress/<task>/task.md`, in the workspace when it holds several repos, else in the repo. Read it before you continue, and update it before you stop. A smaller task needs no file.
 - `tasks/backlog/` holds the tasks that wait, each with only the ask in its `task.md`. Take one only when the owner names it or asks for the next one, and move its folder to `tasks/in-progress/`. Move a folder to `tasks/done/` only when the owner says that the task is done.
 - Add no dependency without the owner's yes.

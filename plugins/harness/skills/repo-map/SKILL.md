@@ -25,9 +25,9 @@ Goal: an `ARCHITECTURE.md` that tells an agent where code goes before it writes 
 
 ## Shape
 
-- Keep it under about 60 lines, so that an agent reads it in full.
+- Keep it under 100 lines, so that an agent reads it in full. Group the missing checks that let the same kind of error through in one line.
 - Use a table only for items that share fields, such as the parts. Use a short list for the rest, and a code block for the graph of imports.
-- Name each part after the business capability that it holds, in the words of `docs/glossary.md`.
+- Name each part after the business capability that it holds, in the words of `docs/glossary.md`. With no glossary, use the words of the code, and list the missing file under "Gaps to target". The first term that the owner settles starts it.
 - Name one main flow and one screen as the examples to follow. Take code that the owner likes, never the newest code. With none, write "none yet", and name the first accepted frame later.
 - Take the 5 to 8 rules of the Do and Do not table of the reference that this repo needs most. Give each rule its reason, and prefer "do not" for a rule that agents break.
 
