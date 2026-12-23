@@ -48,6 +48,12 @@ The places where the code of today differs from the target. Do not copy them. Fi
 
 - <The gap, its place, and the fix.>
 
+### Missing checks
+
+What the type check, the lint and the tests let through, from `references/checks.md` of the skill `repo-map`. The owner picks which one to turn on.
+
+- <`rule or flag`: what gets past without it. Write "none" when the repo has them all.>
+
 ## Commands
 
 - Install: <command>

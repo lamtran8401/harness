@@ -13,7 +13,7 @@ The owner decides the shape of a change in real code, before the agent writes th
 | 1 Intent | Owner | States the goal. The agent reads the code and challenges the request once |
 | 2 Frame | Owner | The skill `draft-frame` writes the frame in the real files and stops. The owner edits it, then commits it or says "ok, build" |
 | 3 Leaf | Agent | Builds one scenario at a time under the frame, from a red test to a green one |
-| 4 Check | Agent | The skill `self-review` runs the checks and compares the code with the frame. Then the agent `verifier` checks the change once, in a fresh context, and the builder fixes what it finds |
+| 4 Check | Agent | The skill `self-review` runs the checks of the repo, compares the code with the frame, and names the checks that the repo lacks. Then the agent `verifier` checks the change once, in a fresh context, and the builder fixes what it finds |
 | 5 Review | Owner | Reads the frame, then the parts with high risk, then the rest |
 | 6 Learn | Agent | A correction that comes twice becomes a type, a lint rule or a test |
 

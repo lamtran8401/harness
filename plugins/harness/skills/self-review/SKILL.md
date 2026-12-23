@@ -21,4 +21,5 @@ Write it in the chat, in ten lines or fewer:
 - what works now, in one sentence
 - what to read first: the frame, then the high-risk parts, with one reason each
 - what the verifier found and you did not fix, with the reason
+- which checks the repo lacks, in one line, from "Missing checks" in `ARCHITECTURE.md`, so that the owner reads there closer. Write "not known" when it has no such part
 - what you did not check, and each guess
