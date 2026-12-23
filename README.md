@@ -6,7 +6,7 @@ A workspace keeps only its own facts: its `CLAUDE.md`, its own rules and the ski
 
 ## How the work goes
 
-The owner decides the shape of a change in real code, before the agent writes the rest. The shape is the **frame**: the types, the main flow and the scenario names. The code below it is the **leaf**.
+The owner decides the shape of a change in real code, before the agent writes the rest. The shape is the **frame**: the types, the main flow, the scenario names, and the entry point when the change adds or changes one, such as a route. The code below it is the **leaf**.
 
 | Stage | Who | What happens |
 |---|---|---|
@@ -33,7 +33,7 @@ A change that adds or changes no type, flow or module has no frame. The agent bu
 
 ## Guard
 
-The hook blocks each of these calls and tells the model to ask the owner. It checks the Read, Edit, Write, Grep, Bash and Monitor tools, and the code that a shell command feeds to an interpreter. The hook starts through `plugins/harness/hooks/run-guard.sh`, which runs the guard on bun 1.2.21 or later; `find-runtime.sh` finds bun even when it is not in `PATH`. Bun parses `.claude/guard.yml`. When the guard finds no bun or stops on an error, it blocks every call:
+The hook blocks each of these calls and tells the model to ask the owner. It checks the Read, Edit, Write, Grep, Bash and Monitor tools, and the code that a shell command feeds to an interpreter. The hook starts through `plugins/harness/hooks/run-guard.sh`, which runs the guard on bun 1.2.21 or later; `find-runtime.sh` finds bun even when it is not in `PATH`. Bun parses `.claude/guard.yml`. When the guard finds no bun, stops on an error or runs for more than 30 seconds, it blocks the call. The block after 30 seconds needs Claude Code 2.1.295 or later: an older version lets the call through. The guard blocks these calls:
 
 | Guard | Blocks |
 |---|---|
@@ -57,7 +57,7 @@ A command that the owner runs with `!` does not pass through a hook. A plugin ca
 
 ## Install
 
-Works on macOS, Linux and WSL. The folder can sit anywhere. It needs `claude` and `bun` 1.2.21 or later: the guard, the tools and the tests run on bun. The status line also needs `jq` and `perl`.
+Works on macOS, Linux and WSL. The folder can sit anywhere. It needs `claude` 2.1.295 or later and `bun` 1.2.21 or later: the guard, the tools and the tests run on bun. The status line also needs `jq` and `perl`.
 
 Run `./install.sh`. On a terminal it shows a menu. Each command also runs on its own:
 
@@ -127,6 +127,7 @@ A rule of `deny` wins over `ask`, and `ask` wins over `allow`, in whichever sett
 ## Checks
 
 - `bun test --timeout 60000 ./tools ./plugins ./config` runs the tests of `ste-check`, the scaffold, the installer, the guard and the settings merge. The installer test runs in a throwaway home, takes about 5 seconds, and skips when `claude` is not installed.
+- CI runs the same command on bun 1.2.21, on Linux and macOS, for each pull request and each push to `main`. It has no `claude`, so it skips the installer test and does not run `claude plugin validate`.
 - `claude plugin validate .` checks the marketplace and the plugin.
 - `bun ~/.claude/harness/tools/skill-trigger/run.mjs ~/.claude/harness/tools/skill-trigger/evals.md <out.json>`, run from a workspace, checks that each skill that the agent loads by itself does so from its usual prompts.
 
