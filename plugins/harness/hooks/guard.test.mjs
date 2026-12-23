@@ -42,9 +42,28 @@ test('blocks a force push, a push to a main branch, a hard reset, a clean and a 
   assert.match(bash('git push --force-with-lease'), /force push/)
   assert.match(bash('git push -f'), /force push/)
   assert.match(bash('git push origin develop'), /main branch/)
+  assert.match(bash('git push --mirror'), /every branch/)
   assert.match(bash('git reset --hard origin/develop'), /hard reset/)
   assert.match(bash('git clean -fd'), /clean/)
   assert.match(bash('git branch -D feature/x'), /branch delete/)
+})
+
+// a build keeps its code uncommitted, so a restore of a folder or a stash that is gone loses the work of the agent
+test('blocks git commands that throw away uncommitted work in bulk, asks for a named file, and lets the others pass', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'guard-'))
+  mkdirSync(join(dir, 'src'))
+  writeFileSync(join(dir, 'src', 'refund.ts'), 'export {}')
+  const answer = (command) => {
+    const call = { toolName: 'Bash', toolInput: { command }, secretPaths, home, cwd: dir, currentBranch: 'feature/x' }
+    return checkToolCall(call) ? 'block' : findQuestion(call) ? 'ask' : 'pass'
+  }
+  const commands = {
+    block: ['git restore .', 'git checkout -- src', 'git checkout -f main', 'git stash drop', 'git --no-pager reset --hard', 'git diff --name-only | xargs git checkout --', 'bash -c "cd src && git restore ."'],
+    ask: ['git restore src/refund.ts', 'git checkout src/refund.ts', 'cd src && git checkout HEAD -- refund.ts'],
+    pass: ['git checkout main', 'git checkout -b src', 'git switch main', 'git restore --staged .', 'git stash', 'git stash pop'],
+  }
+  for (const [expected, list] of Object.entries(commands)) for (const command of list) assert.equal(answer(command), expected, command)
+  rmSync(dir, { recursive: true })
 })
 
 test('allows a normal push of a feature branch and a soft reset', () => {

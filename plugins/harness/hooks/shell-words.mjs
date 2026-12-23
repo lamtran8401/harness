@@ -78,6 +78,7 @@ export const splitHeredocs = (command) => {
 export const findInlineScripts = (segments) =>
   segments.flatMap((segment) => {
     const { name, args } = findProgram(splitWords(segment))
+    if (name === 'eval') return [{ program: 'sh', body: args.join(' ') }]
     if (!isInterpreter(name)) return []
     const index = args.findIndex((arg) => INLINE_FLAG.test(arg))
     return index >= 0 && args[index + 1] ? [{ program: name, body: args[index + 1] }] : []

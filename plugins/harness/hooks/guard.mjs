@@ -1,5 +1,5 @@
 // PreToolUse guard: blocks a tool call that reads a secret, destroys git work, credits an AI tool or edits the
-// Claude settings, and asks the owner before a call that changes the guard. Exit 2 blocks the call.
+// Claude settings, and asks the owner before a call that changes the guard or restores a file. Exit 2 blocks the call.
 // It guards against mistakes, not against a hostile model: a shell can always hide a path from a text check.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, realpathSync } from 'node:fs'
@@ -7,6 +7,7 @@ import { homedir } from 'node:os'
 import { basename, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isCodeWriteTo } from './code-writes.mjs'
+import { findLossReason, findLostFiles } from './git-losses.mjs'
 import { addExcludes, isEditableSearch, isSkippedByGlob, readDenyRules, toDenyEntries, toExcludes } from './search-excludes.mjs'
 import { expandPath, findReadSecret, hasListedSecret, isEnvFile, isSecretPath, parseGuardList, readGuardList, toSecretRoots } from './secret-paths.mjs'
 import { findInlineScripts, findProgram, isInterpreter, isShell, isPlainCommand, splitHeredocs, splitSegmentSpans, splitSegments, splitWords } from './shell-words.mjs'
@@ -17,6 +18,7 @@ const PROTECTED_BRANCHES = ['main', 'master', 'develop']
 const AI_CREDIT = /(^|["'\n])\s*(co-authored-by:|generated with\b|🤖|https?:\/\/claude\.ai\/code)/im
 const SETTINGS_FILE = /\.claude\/settings(\.local)?\.json/
 const GUARD_FILE = /\.claude\/guard\.yml|plugins\/harness\/hooks(\/|$)/
+const GIT_VALUE_OPTIONS = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace'])
 const SHELL_TOOLS = ['Bash', 'Monitor']
 const EDIT_TOOLS = ['Edit', 'Write', 'NotebookEdit']
 const SEARCH_TOOLS = /^(grep|egrep|fgrep|rg|ag|ack)$/
@@ -127,13 +129,13 @@ const checkSecrets = (call, shell) => {
 }
 
 const findGitCall = (words) => {
-  const start = words.indexOf('git')
+  const start = words.findIndex((word) => /(^|[/`])git$/.test(word))
   if (start < 0) return null
   let index = start + 1
   let dir = null
-  while (['-C', '-c'].includes(words[index])) {
+  while (words[index]?.startsWith('-')) {
     if (words[index] === '-C') dir = words[index + 1]
-    index += 2
+    index += GIT_VALUE_OPTIONS.has(words[index]) ? 2 : 1
   }
   return { subcommand: words[index], args: words.slice(index + 1), dir }
 }
@@ -145,6 +147,7 @@ const toTargetBranch = (refspec, current) => {
 
 const checkPush = (args, readBranch) => {
   if (args.some((arg) => arg === '-f' || arg.startsWith('--force') || arg.startsWith('+'))) return 'a force push is for the owner only'
+  if (args.some((arg) => ['--mirror', '--all', '--branches', '--prune'].includes(arg))) return 'a push of every branch is for the owner only'
   const refspecs = args.filter((arg) => !arg.startsWith('-')).slice(1)
   const needsBranch = refspecs.length === 0 || refspecs.some((refspec) => /^(HEAD|@)$/.test(refspec.split(':').pop()))
   const current = needsBranch ? readBranch() : ''
@@ -153,41 +156,34 @@ const checkPush = (args, readBranch) => {
   return branches.some((branch) => PROTECTED_BRANCHES.includes(branch)) ? 'a push to a main branch is for the owner only' : null
 }
 
-const isForcedBranchDelete = (args) =>
-  args.some((arg) => arg === '-D' || /^-[a-zA-Z]*d[a-zA-Z]*f|^-[a-zA-Z]*f[a-zA-Z]*d/.test(arg)) ||
-  (args.some((arg) => arg === '-d' || arg === '--delete') && args.some((arg) => arg === '-f' || arg === '--force'))
-
-// git commands that destroy work; a push reads the branch of the repo that it runs in, after `cd` or `git -C`
-const checkGit = (segments, { currentBranch, home, cwd }) => {
+// the git calls of the segments, each with the folder that it runs in, after `cd` and `git -C`, also inside `bash -c "..."`
+const findGitCalls = (segments, { home, cwd }) => {
   let dir = cwd
-  for (const words of segments.map(splitWords)) {
-    if (words[0] === 'cd' && words[1]) {
-      dir = expandPath(words[1], home, dir)
-      continue
-    }
-    const call = findGitCall(words)
-    if (!call) continue
-    const { subcommand, args } = call
-    const repo = call.dir ? expandPath(call.dir, home, dir) : dir
-    const pushReason = subcommand === 'push' ? checkPush(args, () => resolveLazy(currentBranch, repo)) : null
-    if (pushReason) return pushReason
-    if (subcommand === 'reset' && args.includes('--hard')) return 'a hard reset destroys work'
-    if (subcommand === 'clean' && args.some((arg) => arg === '--force' || /^-[a-zA-Z]*f/.test(arg))) return 'a git clean destroys work'
-    if (subcommand === 'branch' && isForcedBranchDelete(args)) return 'a forced branch delete destroys work'
-  }
-  return null
+  return segments.flatMap((segment) => {
+    const words = splitWords(segment)
+    if (words[0] === 'cd' && words[1]) dir = expandPath(words[1], home, dir)
+    const inner = findInlineScripts([segment]).filter(({ program }) => isShell(program))
+    if (inner.length > 0) return inner.flatMap(({ body }) => findGitCalls(splitSegments(body), { home, cwd: dir }))
+    const call = words[0] === 'cd' ? null : findGitCall(words)
+    return call ? [{ ...call, dir: call.dir ? expandPath(call.dir, home, dir) : dir }] : []
+  })
 }
 
-const isMessageCommand = (words) => {
-  if (findGitCall(words)?.subcommand === 'commit') return true
+// git commands that destroy work; a push reads the branch of the repo that it runs in
+const checkGit = (shell, { currentBranch }) =>
+  shell.gitCalls
+    .map((call) => (call.subcommand === 'push' ? checkPush(call.args, () => resolveLazy(currentBranch, call.dir)) : findLossReason(call)))
+    .find(Boolean) ?? null
+
+const isGithubMessage = (words) => {
   const gh = words.indexOf('gh')
   return gh >= 0 && (words[gh + 1] === 'api' || (['pr', 'issue'].includes(words[gh + 1]) && ['create', 'edit', 'comment'].includes(words[gh + 2])))
 }
 
 const findMessageFiles = (command) => [...command.matchAll(/(?:\s-F|--file|--body-file)[\s=]+(\S+)/g)].map((match) => match[1])
 
-const checkAiCredit = (command, cwd) => {
-  if (!splitSegments(command).map(splitWords).some(isMessageCommand)) return null
+const checkAiCredit = (command, shell, cwd) => {
+  if (!shell.gitCalls.some(({ subcommand }) => subcommand === 'commit') && !splitSegments(command).map(splitWords).some(isGithubMessage)) return null
   const files = findMessageFiles(command).map((file) => resolve(cwd, file)).filter(existsSync)
   const text = [command, ...files.map((file) => readFileSync(file, 'utf8'))].join('\n')
   return AI_CREDIT.test(text) ? 'the message holds an AI credit, which no commit or pull request carries' : null
@@ -224,21 +220,24 @@ const checkSettings = (call, shell) => (isEditOf(call, shell, SETTINGS_FILE) ? '
 
 // a shell tool call split into the segments of its command and the scripts that it feeds to interpreters;
 // a heredoc that feeds another program, such as `cat > notes.md <<EOF`, is data, and its redirect is in the segments
-const toShell = (command) => {
+const toShell = (command, place) => {
   const { outside, scripts } = splitHeredocs(command)
   const segments = splitSegments(outside)
-  return { outside, canEdit: isPlainCommand(command), segments, scripts: [...scripts.filter((script) => isInterpreter(script.program)), ...findInlineScripts(segments)] }
+  const fed = scripts.filter((script) => isInterpreter(script.program))
+  const fedSegments = fed.filter(({ program }) => isShell(program)).flatMap(({ body }) => splitSegments(body))
+  const gitCalls = [...findGitCalls(segments, place), ...findGitCalls(fedSegments, place)]
+  return { outside, canEdit: isPlainCommand(command), segments, scripts: [...fed, ...findInlineScripts(segments)], gitCalls }
 }
 
 const readShellCommand = ({ toolName, toolInput }) => (SHELL_TOOLS.includes(toolName) ? String(toolInput.command ?? '') : '')
 
 export const checkToolCall = (call) => {
   const command = readShellCommand(call)
-  const shell = command ? toShell(command) : null
+  const shell = command ? toShell(command, call) : null
   const reason =
     checkSecrets(call, shell) ||
-    (shell && checkGit(shell.segments, call)) ||
-    (command && checkAiCredit(command, call.cwd)) ||
+    (shell && checkGit(shell, call)) ||
+    (shell && checkAiCredit(command, shell, call.cwd)) ||
     checkSettings(call, shell)
   return reason || null
 }
@@ -246,8 +245,10 @@ export const checkToolCall = (call) => {
 // what the owner must confirm before an allowed call runs, or null
 export const findQuestion = (call) => {
   const command = readShellCommand(call)
-  const shell = command ? toShell(command) : null
-  return isEditOf(call, shell, GUARD_FILE) ? 'This changes the guard or its list of secrets. Go on?' : null
+  const shell = command ? toShell(command, call) : null
+  if (isEditOf(call, shell, GUARD_FILE)) return 'This changes the guard or its list of secrets. Go on?'
+  const files = shell?.gitCalls.flatMap(findLostFiles) ?? []
+  return files.length > 0 ? `This throws away the uncommitted changes in ${files.join(', ')}. Go on?` : null
 }
 
 // the tool input of an allowed shell call whose recursive searches leave each secret out, or null with no such search
