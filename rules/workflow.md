@@ -30,9 +30,19 @@ The owner reads, understands and signs the code. Spend their attention on decisi
 - Ask before a deploy, or before you start an app, a server or a container that the owner did not ask for. The tests and the `verify` skill of the repo count as asked.
 - When the guard blocks a call, stop and ask. Never work around it.
 
+## Remember
+
+The owner corrects a thing once. After that you find it yourself, also in another form.
+
+- `.claude/rules/corrections.md` holds what the owner corrected before. It sits in the workspace, else in the repo, and Claude Code loads it by itself. Each line holds for the code that you write now, also when older code shows something else.
+- The owner corrects you in the chat, in a review, or with an edit of your files. Fix the code first. Then ask yourself: would this owner stop at the same kind of thing in other code? A wish for this one place gets no line.
+- Write one line: the rule that stands behind the correction, its reason, each exception that the owner named, and the case as its example. "`currencyMessageOf` is a bad name" becomes "A function name starts with a verb and says what the caller gets: not `currencyMessageOf`". Never make the rule wider than the owner's words and reason support.
+- Put the line under the heading of its area, such as "All", one repo, or "Screens". When a line of the same kind is there, sharpen it with the new case and add no second line. A new term goes to `docs/glossary.md` instead.
+- Keep it in this file and not in your own memory, because the verifier and the other people of the team read only the file.
+- Show each line in your answer after "Noted:", so that the owner can change it or strike it.
+- When a type, a lint rule or a test can catch it, offer that check. Delete the line when the check is in.
+
 ## Done
 
 - Before you call a change done, use the skill `harness:self-review`.
-- When the owner corrects you, add one line to `docs/corrections.md`: the correction, its kind, and the first layer that can catch it. The kinds are shape, flow, name, screen, domain, behaviour and convention. The layers, the cheapest first, are a type, lint rule or test, then the frame, the verifier, and last a rule.
-- When a correction comes a second time, propose the change of that layer, and delete the line when the owner accepts it.
 - Except for an accepted frame, commit only when the owner asks. Push only when the owner asks.
