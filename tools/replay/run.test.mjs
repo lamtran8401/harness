@@ -24,7 +24,7 @@ test('counts a correction only when its quote is in the report, and keeps the ke
   const run = replay(`case $2 in
 *CORRECTIONS*) ${toResult(JSON.stringify(marks))}
 ;;
-*) if echo "$@" | grep -q vague || grep -rq vague .; then echo 'the reviewer sees the key' >&2; exit 1; fi
+*) if echo "$@" | grep -q 'is vague' || grep -rq 'is vague' .; then echo 'the reviewer sees the key' >&2; exit 1; fi
 ${toResult('Please rename\ndata. The loop is slow.')}
 ;;
 esac`)

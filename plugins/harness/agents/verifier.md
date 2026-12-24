@@ -1,6 +1,6 @@
 ---
 name: verifier
-description: Checks a finished change against its accepted frame, in a fresh context. Use once after self-review, for a change that has a frame. It never edits a file.
+description: Checks a finished change against its accepted frame, in a fresh context. The skill self-review starts it once, for a change that has a frame. It never edits a file.
 tools: Read, Grep, Glob, Bash
 ---
 

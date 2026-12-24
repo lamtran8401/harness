@@ -13,11 +13,11 @@ The owner decides the shape of a change in real code, before the agent writes th
 | 1 Intent | Owner | States the goal. The agent reads the code and challenges the request once |
 | 2 Frame | Owner | The skill `draft-frame` writes the frame in the real files and stops. The owner edits it, then commits it or says "ok, build" |
 | 3 Leaf | Agent | Builds one scenario at a time under the frame, from a red test to a green one |
-| 4 Check | Agent | The skill `self-review` runs the checks of the repo, compares the code with the frame, and names the checks that the repo lacks. Then the agent `verifier` checks the change once, in a fresh context, and the builder fixes what it finds |
+| 4 Check | Agent | The skill `self-review` runs the checks of the repo, reads the parts with high risk, and names the checks that the repo lacks. It starts the agent `verifier` once, in a fresh context. The verifier reads the code as the owner who maintains it, compares it with the frame and checks the tests. The builder fixes what makes the code simpler, and leaves the rest to the owner |
 | 5 Review | Owner | Reads the frame, then the parts with high risk, then the rest |
-| 6 Learn | Agent | A correction that comes twice becomes a type, a lint rule or a test |
+| 6 Learn | Agent | Each correction gets one line in `docs/corrections.md`, with its kind and the first layer that can catch it. A correction that comes twice changes that layer: a type, lint rule or test first, then the frame, the verifier, and last a rule |
 
-A change that adds or changes no type, flow or module has no frame. The agent builds it at once, and the `verifier` does not run.
+A change that adds or changes no type, flow or module has no frame. The agent builds it at once, and the `verifier` does not run. `self-review` then reads the change as a new developer and checks the tests itself.
 
 ## What it holds
 
@@ -26,9 +26,9 @@ A change that adds or changes no type, flow or module has no frame. The agent bu
 | Rules | `rules/` | `workflow.md` and `writing.md` load at the start of each session. `code.md` loads with a TypeScript file, `security.md` with a TypeScript or SQL file, and `nestjs.md` with a NestJS file |
 | Guard | `plugins/harness/hooks/` | `guard.mjs` checks a tool call before it runs. `secret-paths.mjs` knows the secrets and `guard.yml`, `search-excludes.mjs` what a search leaves out, `shell-words.mjs` splits a shell command, and `code-writes.mjs` finds the file that a script writes |
 | Skills | `plugins/harness/skills/` | On each change: `draft-frame`, `self-review`. When the work fits: `diagnosing-bugs`, `repo-map`. Only when the owner types the name, such as `/harness:challenge-idea`: `challenge-idea`, `map-decisions`, `research-method`, `domain-modeling`, `codebase-design` |
-| Agents | `plugins/harness/agents/` | `verifier` checks a change that has a frame, once after `self-review`. `researcher` reads primary sources and writes one file in `docs/references/`. `docs-reviewer` reviews instruction files and documents. It runs once when a change can break another file, such as a rename, and not for wording. The owner can call it at any time with `@agent-harness:docs-reviewer` |
+| Agents | `plugins/harness/agents/` | `verifier` checks a change that has a frame, once, started by `self-review`. `researcher` reads primary sources and writes one file in `docs/references/`. `docs-reviewer` reviews instruction files and documents. It runs once when a change can break another file, such as a rename, and not for wording. The owner can call it at any time with `@agent-harness:docs-reviewer` |
 | Config | `config/` | The recommended settings with their merge script, and a status line |
-| Tools | `tools/` | `ste-check`, a checker for English text. `scaffold.sh`, which creates the folders and files of a workspace. `skill-trigger`, a test that a skill loads from its usual prompts |
+| Tools | `tools/` | `ste-check`, a checker for English text. `scaffold.sh`, which creates the folders and files of a workspace. `skill-trigger`, a test that a skill loads from its usual prompts. `replay`, a count of the past corrections that the verifier or the frame finds by itself |
 | Docs | `docs/` | The research behind the rules `code.md` (`code-style-sources.md`) and `security.md` (`secure-coding-sources.md`) |
 
 ## Guard
@@ -94,7 +94,7 @@ Every permission rule lives in one file that the owner can open in the workspace
 | `<workspace>/.claude/settings.json` | `config/settings/workspace-settings.json` | Each `allow`, `ask` and `deny` rule. These are read-only git and the checks, the secret and destructive git rules, and the `ask` rules for a commit, a push and an install. The rules of the stack (`bun`, `cargo`, `pnpm`) are there too. `tools/scaffold.sh` writes it once |
 | The user file in `~/.claude` | `config/settings/user-settings.json` | The status line, the attribution and the env values. `./install.sh install` merges it |
 
-Claude Code reads the workspace file only when a session starts in that folder, so open Claude Code at the workspace root. Its `allow` rules apply only after the owner trusts the folder. In a session that starts elsewhere, the rules of the file do not apply. The guard of the plugin still blocks a secret and a destructive git command. The command `/permissions` lists every rule in one place.
+Claude Code reads the workspace file only when a session starts in that folder, so open Claude Code at the workspace root. Its `allow` rules apply only after the owner trusts the folder. In a session that starts elsewhere, the rules of the file do not apply. The guard of the plugin still blocks a secret and a push to a main branch. The command `/permissions` lists every rule in one place.
 
 A merge adds only what is missing and never removes or rewrites a value of the owner. It saves a backup first. Claude never edits a settings file: the owner runs the install and edits the files by hand.
 
@@ -128,10 +128,30 @@ A rule of `deny` wins over `ask`, and `ask` wins over `allow`, in whichever sett
 
 ## Checks
 
-- `bun test --timeout 60000 ./tools ./plugins ./config` runs the tests of `ste-check`, the scaffold, the installer, the guard and the settings merge. The installer test runs in a throwaway home, takes about 5 seconds, and skips when `claude` is not installed.
+- `bun test --timeout 60000 ./tools ./plugins ./config` runs the tests of `ste-check`, `skill-trigger`, `replay`, the scaffold, the installer, the guard and the settings merge. The installer test runs in a throwaway home, takes about 5 seconds, and skips when `claude` is not installed.
 - CI runs the same command on bun 1.2.21, on Linux and macOS, for each pull request and each push to `main`. It has no `claude`, so it skips the installer test and does not run `claude plugin validate`.
 - `claude plugin validate .` checks the marketplace and the plugin.
 - `bun ~/.claude/harness/tools/skill-trigger/run.mjs ~/.claude/harness/tools/skill-trigger/evals.md <out.json>`, run from a workspace, checks that each skill that the agent loads by itself does so from its usual prompts. It needs a signed-in `claude`, and stops with the reason when `claude` cannot answer.
+
+## Replay of past corrections
+
+A change of a rule, a skill or an agent is an improvement only when it catches more of the corrections that the owner made before. `replay` gives the code before a correction to the verifier or to `draft-frame`, and counts what it finds by itself:
+
+```bash
+bun ~/.claude/harness/tools/replay/run.mjs <folder of cases> verifier 3
+```
+
+It runs each case 3 times. It prints which corrections each run caught and missed, and each extra point. A second session marks the output. A mark counts only when the exact words that prove it are in the output. The tool uses the instructions of the branch that is checked out, so switch the branch and run it again to compare two versions. It needs a signed-in `claude`, and uses 6 sessions for one case.
+
+Each folder in the folder of cases is one case, as in `tools/replay/sample/`:
+
+| File | Holds |
+|---|---|
+| `request.md` | The request, in one or two sentences |
+| `code/` | The code before the correction |
+| `key.md` | One line for each correction, with its kind: `- name: <the correction>`. The session never sees this file |
+
+Keep real cases in a folder outside this repo, such as `~/harness-cases`, and never push that folder, because the cases hold the code of a company. This repo holds one invented sample.
 
 ## Credits
 
