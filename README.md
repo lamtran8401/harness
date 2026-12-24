@@ -1,8 +1,19 @@
 # Harness
 
-A thin layer of personal instructions for AI-assisted engineering with Claude Code. It is not an agent framework. It holds the rules the owner wants in every workspace, a few guards that block unsafe calls, skills for actions that repeat, and three agents that work in a fresh context.
+What you decided or corrected once holds in each later change, and the agent shows you where. That is the goal of this repo.
+
+It is a thin layer of personal instructions for engineering with Claude Code, and not an agent framework. It holds rules for every workspace, a few guards that block unsafe calls, skills for actions that repeat, and three agents that work in a fresh context.
 
 A workspace keeps only its own facts: its `CLAUDE.md`, its own rules and the skills that know its pull request shape.
+
+## The four parts
+
+| Part | What the owner gets | Where it lives |
+|---|---|---|
+| Decide | The shape of the change in real code, before the agent writes the rest. The frame of a screen runs, so the owner uses it | `draft-frame` |
+| Remember | A correction becomes one line: the rule behind it, its reason and the case. The next session reads it before it writes code | "Remember" in `workflow.md`, and `.claude/rules/corrections.md` in the workspace or the repo |
+| Prove | A review sheet with one row for each decision: where it is in the code, what proves it, and if it is held or broken | `verifier`, started by `self-review` |
+| Continue | A new session goes on where the last one stopped | `tasks/in-progress/<task>/task.md` |
 
 ## How the work goes
 
@@ -11,11 +22,11 @@ The owner decides the shape of a change in real code, before the agent writes th
 | Stage | Who | What happens |
 |---|---|---|
 | 1 Intent | Owner | States the goal. The agent reads the code and challenges the request once |
-| 2 Frame | Owner | The skill `draft-frame` writes the frame in the real files and stops. The owner edits it, then commits it or says "ok, build" |
+| 2 Frame | Owner | The skill `draft-frame` writes the frame in the real files and stops. For a screen it adds a page with a fake API, so that the owner can click through it. The owner edits the frame, then commits it or says "ok, build" |
 | 3 Leaf | Agent | Builds one scenario at a time under the frame, from a red test to a green one |
-| 4 Check | Agent | The skill `self-review` runs the checks of the repo, reads the parts with high risk, and names the checks that the repo lacks. It starts the agent `verifier` once, in a fresh context. The verifier reads the code as the owner who maintains it, compares it with the frame and checks the tests. The builder fixes what makes the code simpler, and leaves the rest to the owner |
-| 5 Review | Owner | Reads the frame, then the parts with high risk, then the rest |
-| 6 Learn | Agent | Each correction gets one line in `docs/corrections.md`, with its kind and the first layer that can catch it. A correction that comes twice changes that layer: a type, lint rule or test first, then the frame, the verifier, and last a rule |
+| 4 Check | Agent | The skill `self-review` runs the checks of the repo, reads the parts with high risk, and names the checks that the repo lacks. It starts the agent `verifier` once, in a fresh context. The verifier reads the code as the owner who maintains it, compares it with the frame and checks the tests. Its report starts with the review sheet. The builder fixes what makes the code simpler, and leaves the rest to the owner |
+| 5 Review | Owner | Reads the review sheet and the frame, then the places that the verifier names, then the rest |
+| 6 Remember | Agent | Writes the rule behind each correction in `.claude/rules/corrections.md` and shows the line to the owner. Claude Code loads this file at each start. When a type, a lint rule or a test can catch the thing, the agent offers that check, and the line goes when the check is in |
 
 A change that adds or changes no type, flow or module has no frame. The agent builds it at once, and the `verifier` does not run. `self-review` then reads the change as a new developer and checks the tests itself.
 
@@ -115,12 +126,12 @@ The skills and the rules expect this shape. Run `./install.sh scaffold [folder]`
 | `tasks/done/<task>/` | A finished task. A folder moves here only when the owner says that the task is done |
 | `docs/references/` | Research of the workspace |
 | `docs/adr/` | Decision records that cover several repos |
-| `.claude/rules/` | The rules of the workspace only, such as its branch names |
+| `.claude/rules/` | The rules of the workspace only, such as its branch names. The agent keeps `corrections.md` here: what the owner corrected before |
 | `.claude/guard.yml` | A list of the paths that the guard blocks for Read, Edit, Write, Grep and a shell command. Each entry takes the form of `.gitignore`. A file that is not a list of texts blocks each call. `tools/scaffold.sh` writes it |
 | `.claude/settings.json` | The rules of the stack of this workspace. See the part Settings |
 | `.claude/skills/` | The skills that know the workspace, such as `pr` |
 
-Each repo holds its own `ARCHITECTURE.md`, `docs/glossary.md` and `docs/corrections.md`. A repo that uses `tasks/` for something else keeps its own name for the folder.
+Each repo holds its own `ARCHITECTURE.md` and `docs/glossary.md`. A repo that is opened alone also holds its own `.claude/rules/corrections.md`. A repo that uses `tasks/` for something else keeps its own name for the folder.
 
 To move a workspace of version 0.8.0 or older, rename its folder before you run the scaffold: `mv works tasks`. The three folders below it keep their names, and the records of an old item stay as they are.
 
