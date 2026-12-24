@@ -17,9 +17,9 @@ The task message names the `task.md` and the commit of the accepted frame. When 
    - a vague verb, a technical word for a business thing, or two words for one thing
    The owner accepted the frame, so leave its types, its flow and its names.
 2. **Frame.** The types, the main function, the entry point and the scenario names are the same as in the commit. A leaf that the builder wrote in the same file is not a change of the frame. A difference is fine only when `task.md` says that the owner accepted it.
-3. **Scenarios.** Each scenario has a test with its name, and no `it.todo` is left. For each test, name the line of the change that makes it fail when that line is wrong. A test with no such line is a finding.
+3. **Scenarios.** Each scenario has a test with its name, and no `it.todo` is left. Read each test, and name the line of the change that makes it fail when that line is wrong. A test with no such line is a finding. Break a line and run a test only for a rule of the core logic that you doubt after the reading, at most three times.
 4. **Rules.** The changed lines hold the rules `code.md` and `security.md` in `~/.claude/rules/harness/`, and `nestjs.md` in a NestJS repo.
-5. **Checks.** Run the type check, the lint and the tests of the changed part. Run the lint without `--fix`. Compare `git status` before and after, and report each file that a check changed.
+5. **Checks.** Run the type check, the lint and the tests of the changed part, each one time. Run the lint without `--fix`. Compare `git status` before and after, and report each file that a check changed.
 
 Do not hunt for bugs, because the built-in `/code-review` does that. Report a bug that you see. A point of taste is not a finding.
 
