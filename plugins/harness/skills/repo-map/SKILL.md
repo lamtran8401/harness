@@ -1,6 +1,6 @@
 ---
 name: repo-map
-description: Creates or updates `ARCHITECTURE.md`, the map of a repo that each agent reads first - its stack, the target architecture inside that stack, its parts, the direction of imports, and the gaps to the target. Use when the owner says "map this repo", "start the architecture map", or when a repo has no `ARCHITECTURE.md`.
+description: Creates or updates `ARCHITECTURE.md`, the map of a repo that each agent reads first - the target architecture inside its stack, its parts, the direction of imports, and the gaps to the target. Use when the owner says "map this repo", "start the architecture map", or when a repo has no `ARCHITECTURE.md`.
 ---
 
 # Repo map
@@ -10,7 +10,7 @@ Goal: an `ARCHITECTURE.md` that tells an agent where code goes before it writes 
 ## Create
 
 1. Read the stack of the repo: the framework and its major version, the router, the data layer, the transport, the styling and the workspace layout. The detection part of each reference says which files to read.
-2. Take the target from the reference that fits the stack, and only the variant that fits it. When a repo holds two variants, such as both Next.js routers, the one that holds most of the code is the target for new code. Name the other one in the Stack part as a state that the owner keeps or migrates, and never fix it as a gap:
+2. Take the target from the reference that fits the stack, and only the variant that fits it. When a repo holds two variants, such as both Next.js routers, the one that holds most of the code is the target for new code. Name both in the Target table, the other one as a state that the owner keeps or migrates, and never fix it as a gap:
 
 | Stack | Reference |
 |---|---|
@@ -25,6 +25,7 @@ Goal: an `ARCHITECTURE.md` that tells an agent where code goes before it writes 
 
 ## Shape
 
+- Hold what says where code goes and what the code does not show. Write no introduction and no list of the stack, because an agent reads both in the code.
 - Keep it under 100 lines, so that an agent reads it in full. Group the missing checks that let the same kind of error through in one line.
 - Use a table only for items that share fields, such as the parts. Use a short list for the rest, and a code block for the graph of imports.
 - Name each part after the business capability that it holds, in the words of `docs/glossary.md`. With no glossary, use the words of the code, and list the missing file under "Gaps to target". The first term that the owner settles starts it.

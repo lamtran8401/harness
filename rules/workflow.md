@@ -33,5 +33,6 @@ The owner reads, understands and signs the code. Spend their attention on decisi
 ## Done
 
 - Before you call a change done, use the skill `harness:self-review`.
-- When the owner corrects you, add one line to `docs/corrections.md`. When the line is there already, propose a type, a lint rule or a test for it, and delete the line.
+- When the owner corrects you, add one line to `docs/corrections.md`: the correction, its kind, and the first layer that can catch it. The kinds are shape, flow, name, screen, domain, behaviour and convention. The layers, the cheapest first, are a type, lint rule or test, then the frame, the verifier, and last a rule.
+- When a correction comes a second time, propose the change of that layer, and delete the line when the owner accepts it.
 - Except for an accepted frame, commit only when the owner asks. Push only when the owner asks.

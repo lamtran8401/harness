@@ -1,17 +1,8 @@
 # Architecture · <repo>
 
-<One sentence: what the repo does for its users, and its apps.>
-
-## Stack
-
-The base choices of the repo. A change of one is a migration that the owner decides.
-
-- <Framework and major version, such as "NestJS 12" or "Next.js 16, Pages Router".>
-- <Data layer, transport, styling, and the package manager with the workspace layout.>
-
 ## Target
 
-The best practice inside the stack, from `references/<stack>.md` of the skill `repo-map`. New code follows it.
+The best practice inside the stack, from `references/<stack>.md` of the skill `repo-map`. New code follows it. The first rows name a base choice only when the code shows it in two ways, such as two routers, or when it changes the target.
 
 | Choice | Target | Why |
 |---|---|---|
