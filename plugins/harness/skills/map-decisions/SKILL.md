@@ -1,12 +1,13 @@
 ---
 name: map-decisions
-description: Turns work that is too big for one session into a map of decisions, and ends with a list of flows, one frame each.
-disable-model-invocation: true
+description: Turns work that is too big for one session into a map of decisions, and ends with a list of flows. Use when nobody can say yet which flows the work has, because one open decision hangs on another, such as a move to another platform. Offer it in one line and start on the owner's ok. Not for a long story whose parts are clear, which the spec splits.
 ---
 
 # Map the decisions
 
 Some work is too big to frame at once, because the owner cannot see yet what the end looks like. This skill settles the open decisions one at a time. It writes no code of the product.
+
+Unless the owner asked for it, offer it first in one line, with the decision that the rest hangs on. Start on their ok.
 
 Goal: a `tasks/in-progress/<task>/map.md` with no open decision, and a list of flows that can each get a frame.
 
@@ -27,7 +28,7 @@ Refer to a decision by its name, never by its number alone.
 
 | Type | How it resolves |
 |---|---|
-| Fact | Read the code or the primary source, and write the answer with its source. For a choice between options, offer `/harness:research-method` to the owner. |
+| Fact | Read the code or the primary source, and write the answer with its source. For a choice between options, use the skill `harness:research-method`. |
 | Prototype | A throwaway prototype shows how a thing looks or behaves. The owner judges it, and it is deleted. |
 | Question | The owner answers. Never answer for the owner. |
 | Access | Something must happen first, such as access to a system. |

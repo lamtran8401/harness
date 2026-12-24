@@ -41,7 +41,7 @@ Before a line goes to "Skip", the agent asks one question: when this is wrong in
 
 The owner reads `spec.md`, and a file with steps to do by hand, such as a migration. The agent can add a file for long content of another kind, such as research, with one line in Notes. It writes a `progress.md` only when the owner wants one.
 
-When the task is done, what stays true goes to the repo: a term to the glossary, who owns which data to `ARCHITECTURE.md`, a decision that is hard to undo to `docs/adr/`, and an error that a machine can catch to a check.
+A new business term goes to the glossary with the accepted frame. When the task is done, what stays true goes to the repo: who owns which data to `ARCHITECTURE.md`, a decision that is hard to undo to `docs/adr/`, and an error that a machine can catch to a check.
 
 ## Checks before instructions
 
@@ -61,7 +61,7 @@ Lint does not decide the structure, the flow or the names. The frame and the rul
 |---|---|---|
 | Rules | `rules/` | `workflow.md` and `writing.md` load at the start of each session. `code.md` loads with a TypeScript file, `security.md` with a TypeScript or SQL file, and `nestjs.md` with a NestJS file. They hold only what no check can hold in full |
 | Guard | `plugins/harness/hooks/` | `guard.mjs` checks a tool call before it runs. `secret-paths.mjs` knows the secrets and `guard.yml`, `search-excludes.mjs` what a search leaves out, `shell-words.mjs` splits a shell command, and `code-writes.mjs` finds the file that a script writes |
-| Skills | `plugins/harness/skills/` | On a change with a frame: `spec`, `draft-frame`. On each change: `self-review`. When the work fits: `diagnosing-bugs`, `repo-map`. Only when the owner types the name, such as `/harness:challenge-idea`: `challenge-idea`, `map-decisions`, `research-method`, `domain-modeling`, `codebase-design` |
+| Skills | `plugins/harness/skills/` | The agent chooses the skill by the situation, and the owner never has to name one. On a change with a frame: `spec`, `draft-frame`. On each change: `self-review`. When the work fits: `diagnosing-bugs`, `domain-modeling`, `codebase-design`, `research-method` for one question. The agent first offers these in one line and starts on the owner's ok, because they cost time or tokens: `challenge-idea`, `map-decisions`, a new `repo-map`, and a comparison with `research-method` |
 | Agents | `plugins/harness/agents/` | `verifier` checks a change that has a frame, once, started by `self-review`. `researcher` reads primary sources and writes one file in `docs/references/`. `docs-reviewer` reviews instruction files and documents. It runs once when a change can break another file, such as a rename, and not for wording. The owner can call it at any time with `@agent-harness:docs-reviewer` |
 | Config | `config/` | The recommended settings with their merge script, and a status line |
 | Tools | `tools/` | `ste-check`, a checker for English text. `scaffold.sh`, which creates the folders and files of a workspace. `spec-check`, which compares the acceptance criteria of a `spec.md` with the test reports. `skill-trigger`, a test that a skill loads from its usual prompts. `replay`, a count of the past corrections that the verifier or the frame finds by itself |

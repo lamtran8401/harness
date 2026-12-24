@@ -1,6 +1,6 @@
 ---
 name: self-review
-description: Checks a finished change before the owner reads it, then writes a short review in the chat. Use at the end of each change to code.
+description: Checks a finished change before the owner reads it, then writes a short review in the chat. Use when the code of your change is written, whatever its size, before you say that it is done. Not for a change of somebody else.
 ---
 
 # Self-review

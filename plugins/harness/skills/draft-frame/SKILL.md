@@ -1,6 +1,6 @@
 ---
 name: draft-frame
-description: Drafts the types, the main flow, the entry point and the scenario names of a change in the real files, then stops for the owner. Use after `harness:spec`, before the build of a change that adds a flow, a module or a screen, or that changes what a flow does.
+description: Drafts the types, the main flow, the entry point and the scenario names of a change in the real files, then stops for the owner. Use when a change has its `spec.md` and no code yet. Not before the spec, and not for a change that needs none.
 ---
 
 # Draft the frame
@@ -29,7 +29,7 @@ Without a `spec.md` for the task, use the skill `harness:spec` first. For a bug,
    - your objection to the request, and the answer that you drafted
    - what the frame does not decide yet, and each term that you had to choose
    - the choice that you doubt most
-6. The owner edits the files, then commits them or accepts them in the chat. When they correct the reading of a criterion, change `spec.md` first, then the frame. Each choice that they settle goes to the part Decisions.
+6. The owner edits the files, then commits them or accepts them in the chat. When they correct the reading of a criterion, change `spec.md` first, then the frame. Each choice that they settle goes to the part Decisions. Their yes also settles the terms that you listed: write each business term in `docs/glossary.md` in the same commit, as the skill `harness:domain-modeling` says.
 7. Read the edits of the owner, and use the same words and the same size of steps in the code below. Then build, as the rule `workflow.md` says.
 
 ## A screen

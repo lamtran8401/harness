@@ -1,7 +1,6 @@
 ---
 name: domain-modeling
-description: Settles a domain term in docs/glossary.md, or records a decision that is hard to undo in docs/adr/.
-disable-model-invocation: true
+description: Settles what a word of the business means in `docs/glossary.md`, and records a decision that is hard to undo in `docs/adr/`. Use when one word means two things, two words mean one thing, or a business concept has no word yet, and when such a decision is made. Not for the name of a function, and not for a decision that holds for one task only.
 ---
 
 # Domain modeling
@@ -20,6 +19,7 @@ Create `docs/glossary.md` in the repo with the first term that the owner settles
 ## During a talk
 
 - When the owner uses a term in another sense than the glossary, say so at once, with both senses, and ask which one holds.
+- Ask about a term only when the work depends on it. Else propose the term in the spec or the frame, and go on.
 - When one word can name two concepts, such as "account" for a customer and for a login, propose one term for each.
 - Test a relation between concepts with a concrete case at its edge: "can an order be cancelled after one item has shipped?"
 - When the owner states how a thing works, check the code. Name each place where the code says otherwise.

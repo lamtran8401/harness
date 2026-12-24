@@ -1,7 +1,6 @@
 ---
 name: codebase-design
-description: Designs the interface of a module so that much behaviour sits behind little surface, or finds weak design in an area.
-disable-model-invocation: true
+description: Designs the interface of a module so that much behaviour sits behind little surface, or finds weak design in an area. Use when code is hard to change, to test or to call, when one change touches many files, or when several callers will share a new module. Not for the steps of one flow, which the frame shows.
 ---
 
 # Codebase design

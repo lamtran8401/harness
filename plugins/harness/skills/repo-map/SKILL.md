@@ -1,11 +1,13 @@
 ---
 name: repo-map
-description: Creates or updates `ARCHITECTURE.md`, the map of a repo that each agent reads first - the target architecture inside its stack, its parts, the direction of imports, and the gaps to the target. Use when the owner says "map this repo", "start the architecture map", or when a repo has no `ARCHITECTURE.md`.
+description: Creates or updates `ARCHITECTURE.md`, the map that says where code goes in a repo and which checks the repo lacks. Use when a repo has no such map and work there needs a place for new code, when the map no longer fits the code, or when a part is added. Offer a new map in one line first, because it reads the whole repo. Not for a small change that has an example next to it.
 ---
 
 # Repo map
 
 Goal: an `ARCHITECTURE.md` that tells an agent where code goes before it writes any, so that new code fits the target from the start. The target is the best practice inside the base choices that the repo already made. A Next.js repo on the Pages Router gets a Pages Router target, never an App Router one.
+
+Unless the owner asked for a map, offer a new one first in one line, and go on with the task in the meantime. An update needs no question.
 
 ## Create
 
@@ -16,7 +18,7 @@ Goal: an `ARCHITECTURE.md` that tells an agent where code goes before it writes 
 |---|---|
 | NestJS | `references/nestjs.md` |
 | Next.js | `references/nextjs.md` |
-| another | none yet: propose a target from the docs of the framework, or offer `/harness:research-method` to the owner |
+| another | none yet: propose a target from the docs of the framework, or use the skill `harness:research-method` |
 
 3. Read the code: its parts, its shared code, and how the parts import each other. Each place where the code differs from the target goes to "Gaps to target", never into the target. The "Gaps to target" part of each reference lists the gaps to look for.
 4. Compare the type check, the lint and the tests of the repo with `references/checks.md`. Write each missing check under "Missing checks", with what gets past without it. Change no config and add no package. The owner picks a check, and each pick is a change of its own.

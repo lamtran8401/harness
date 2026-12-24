@@ -6,6 +6,7 @@ The owner keeps the intent and the responsibility, you do the work, the codebase
 
 - Find the goal behind the request in the code before you act.
 - Challenge the request once, in three lines or fewer, when you can name a case that breaks or a cheaper way. Give your better answer, then build what the owner decides.
+- Choose the skill by the situation, at each step and not only at the start. The owner never has to name one. A small task needs none.
 - Ask only when a wrong guess is expensive to undo. Else take the likeliest answer, and say so.
 
 ## Spec and frame
@@ -16,7 +17,7 @@ The owner keeps the intent and the responsibility, you do the work, the codebase
 
 ## Build
 
-- Start when the owner accepts the frame: they commit it, or they say so in the chat. When they say so, first commit the frame files, with `spec.md` when it sits in the same repo, and nothing else. Put "frame" in the subject, so that later checks and sessions find it. When the owner made the commit with other words, name it in Notes. The yes also accepts the part Decisions. A `(proposed)` criterion stays proposed, because the PO has not said it.
+- Start when the owner accepts the frame: they commit it, or they say so in the chat. When they say so, first commit the frame files, with `spec.md` when it sits in the same repo and the new terms in `docs/glossary.md`, and nothing else. Put "frame" in the subject, so that later checks and sessions find it. When the owner made the commit with other words, name it in Notes. The yes also accepts the part Decisions. A `(proposed)` criterion stays proposed, because the PO has not said it.
 - Build one scenario at a time through the whole flow. Turn its `it.todo` into a test, see it fail, then write the code below the frame until it passes. A test that passes at once proves nothing yet: break the code, see the test fail, and edit the code back. Add a scenario that the frame misses, and name it in the review.
 - Never change the frame yourself. Stop when it cannot be right, or when an open point is expensive to undo.
 - The build is finished when no function throws `not written yet`, no `it.todo` is left, and each criterion names a green test. When no test can prove one, a line `Proof:` below it says what does.
@@ -30,7 +31,7 @@ You forget everything when a session ends, and it can end at any moment. `tasks/
 - **When they differ:** the spec says what must be, so the code is wrong until the owner says otherwise. A note that differs from the code is old, so check it.
 - **Another file:** only for long content of another kind, such as research, a log or sample data. It gets one line in Notes with its conclusion. Never create `progress.md` yourself: write it when the owner wants a log of a hard search, one line for each try with what it rules out.
 - **Work by hand:** the owner reads `spec.md` only. For a step that the owner must do, such as a migration, write a file with each command, the result to expect and the way back. Name it in the part Order, and in the chat.
-- **Close:** only when the owner says that the task is done. Propose what stays in the repo: a term for `docs/glossary.md`, who owns which data for `ARCHITECTURE.md`, a check for a mistake that a machine can catch, and an ADR for a decision that is hard to undo and touches other tasks. A decision that moved leaves only its name in the spec. Then move the folder to `tasks/done/`. A bug in it opens the same folder again.
+- **Close:** only when the owner says that the task is done. Propose what stays in the repo: who owns which data for `ARCHITECTURE.md`, a check for a mistake that a machine can catch, and an ADR for a decision that is hard to undo and touches other tasks. A decision that moved leaves only its name in the spec. Then move the folder to `tasks/done/`. A bug in it opens the same folder again.
 - **Backlog:** a folder in `tasks/backlog/` holds a `spec.md` with only the part Original. Take one only when the owner names it or asks for the next one. Then move the folder to `tasks/in-progress/`.
 
 ## Repo

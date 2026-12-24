@@ -1,6 +1,6 @@
 ---
 name: diagnosing-bugs
-description: Finds the cause of a hard bug or a slowdown with a check that fails on it, then fixes it under a regression test. Use when the owner says "debug this" or "diagnose", or reports that something is broken, throws, fails or got slow.
+description: Finds the cause of a bug or a slowdown with a check that fails on it, then fixes it under a regression test. Use when something fails or got slow and nobody knows why yet. Not when the cause is known or shows at the first look, because a fix under a test is enough there.
 ---
 
 # Diagnosing bugs

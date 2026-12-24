@@ -1,6 +1,6 @@
 ---
 name: spec
-description: Rewrites a user story, a ticket or a request into one clear `spec.md` - need, constraints, acceptance criteria with their source, and the questions for the PO. Use at the start of each task that gets a frame, and when the owner says "write the spec".
+description: Rewrites a user story, a ticket or a request into one clear `spec.md` with the need, the constraints, acceptance criteria with their source, and the questions for the PO. Use when work starts that adds a flow, a module or a screen, or that changes what a flow does, also when the request is one sentence. Not for a fix, a new field or a new case of a rule, which needs no file.
 ---
 
 # Spec
@@ -12,6 +12,8 @@ A user story often comes from a person who does not see the system. It mixes the
 ## Before you write
 
 Read the code that the story touches, `docs/glossary.md` and `ARCHITECTURE.md`. Most gaps show only there: a state that the story does not name, a second box in the order, a value that comes late.
+
+When the story has a word that the glossary lacks, or uses one in another sense, use the skill `harness:domain-modeling`. Write the spec in the word of the glossary, and say once which word of the story it stands for.
 
 Then list each system that the story needs, such as payment, refund, mail, stock or login. Search for the code that calls it. A system that you cannot find is a question for the owner, never an assumption.
 

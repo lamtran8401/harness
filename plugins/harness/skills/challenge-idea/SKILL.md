@@ -1,12 +1,13 @@
 ---
 name: challenge-idea
-description: Questions the owner in rounds until an idea has no open decision.
-disable-model-invocation: true
+description: Questions the owner in rounds until an idea has no open decision. Use when the owner still thinks about an idea and has not decided what to build, or wants the weak points of a plan. Offer it in one line and start on their ok, because it costs their time. Start at once when they ask for it. Not when the request says what to build.
 ---
 
 # Challenge an idea
 
 Goal: the owner and you agree on each decision that the idea depends on, and nothing stays assumed in silence. You find the facts; the owner makes the decisions.
+
+Unless the owner asked for it, offer it first in one line, with the decision that worries you most. Start on their ok. Never offer it twice for one idea.
 
 ## How
 

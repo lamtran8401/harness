@@ -1,7 +1,6 @@
 ---
 name: research-method
-description: Compares libraries, patterns or designs against their code and primary sources, and ends in one recommendation.
-disable-model-invocation: true
+description: Finds the answer to a technical question in the docs, the code and the specs that own it, and compares candidates when there are several. Use when the work needs a library, an API or a pattern that the repo does not show yet, or when the owner asks which one to choose. Look one thing up at once. Offer a comparison in one line first, because it costs many tokens. Not when the repo already shows how.
 ---
 
 # Research method
@@ -10,7 +9,7 @@ Use this method when a choice is new to the repo and a wrong choice is costly. T
 
 ## Levels
 
-Propose the level with one line of reason. The owner can change it.
+Start level 0 and 1 by yourself. For level 2 and 3, offer the level in one line with the question, the candidates and the reason, and start on the owner's ok, unless they asked for a comparison. When the owner says no, take the likeliest option and mark it as not compared.
 
 | Level | When | What you do | Output |
 |---|---|---|---|
