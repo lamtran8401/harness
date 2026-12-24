@@ -16,12 +16,12 @@ const STEPS = {
   verifier: {
     file: 'agents/verifier.md',
     args: ['--tools', 'Read,Grep,Glob'],
-    ask: 'This folder holds the finished change. It has no task.md, no commit of a frame and no way to run a check. Review the code as it stands, and write your report.',
+    ask: 'This folder holds the finished change. It has no spec.md, no commit of a frame and no way to run a check. Review the code as it stands, and write your report.',
   },
   'draft-frame': {
     file: 'skills/draft-frame/SKILL.md',
     args: ['--tools', 'Read,Grep,Glob,Edit,Write', '--permission-mode', 'acceptEdits'],
-    ask: 'This folder holds the code before the change. Draft the frame, and stop after step 4.',
+    ask: 'This folder holds the code before the change. The request is the whole spec. Draft the frame, and stop at the step that says so.',
   },
 }
 

@@ -1,45 +1,70 @@
 # Harness
 
-What you decided or corrected once holds in each later change, and the agent shows you where. That is the goal of this repo.
+You keep the intent and the responsibility, the agent does the work, the codebase remembers, and evidence makes the trust. The goal of this repo is a lower cost of review: fewer lines to read, lines that are easier to read, and fewer rounds of correction.
 
 It is a thin layer of personal instructions for engineering with Claude Code, and not an agent framework. It holds rules for every workspace, a few guards that block unsafe calls, skills for actions that repeat, and three agents that work in a fresh context.
 
 A workspace keeps only its own facts: its `CLAUDE.md`, its own rules and the skills that know its pull request shape.
 
-## The four parts
+## What each part is for
 
-| Part | What the owner gets | Where it lives |
+| Problem | Part | What it saves |
 |---|---|---|
-| Decide | The shape of the change in real code, before the agent writes the rest. The frame of a screen runs, so the owner uses it | `draft-frame` |
-| Remember | A correction becomes one line: the rule behind it, its reason and the case. The next session reads it before it writes code | "Remember" in `workflow.md`, and `.claude/rules/corrections.md` in the workspace or the repo |
-| Prove | A review sheet with one row for each decision: where it is in the code, what proves it, and if it is held or broken | `verifier`, started by `self-review` |
-| Continue | A new session goes on where the last one stopped | `tasks/in-progress/<task>/task.md` |
+| A user story is unclear, and each reader sees something else | The skill `spec` rewrites it into a need, constraints, acceptance criteria with their source, and at most three questions | Rounds |
+| The agent misreads the goal, and it shows only at the end | The skill `draft-frame`: the types, the main flow, the contract between repos and a screen that runs, in real code | Rounds |
+| An error that the eye misses | Types, lint and tests in the product repo, which `repo-map` proposes | Lines |
+| Code that is right and hard to read | The rule `code.md`: the main function is the list of what happens, in the words of the business | Difficulty |
+| The agent marks its own work | The agent `verifier`, which sees only the spec and the code | Rounds |
+| A long diff, and no sign of where to look | The review in the chat: what to read, what to skip, and what holds the skipped part | Lines |
+| A new session knows nothing | `spec.md` in the task folder, and the code | Rounds |
 
 ## How the work goes
 
-The owner decides the shape of a change in real code, before the agent writes the rest. The shape is the **frame**: the types, the main flow, the scenario names, and the entry point when the change adds or changes one, such as a route. The code below it is the **leaf**.
+The shape of a change is the **frame**: the types, the main flow, the scenario names, and the entry point when the change adds or changes one, such as a route. The code below it is the **leaf**. The layers filter errors from the widest to the narrowest, and the owner reads last, where the fewest errors are left.
 
 | Stage | Who | What happens |
 |---|---|---|
-| 1 Intent | Owner | States the goal. The agent reads the code and challenges the request once |
-| 2 Frame | Owner | The skill `draft-frame` writes the frame in the real files and stops. For a screen it adds a page with a fake API, so that the owner can click through it. The owner edits the frame, then commits it or says "ok, build" |
-| 3 Leaf | Agent | Builds one scenario at a time under the frame, from a red test to a green one |
-| 4 Check | Agent | The skill `self-review` runs the checks of the repo, reads the parts with high risk, and names the checks that the repo lacks. It starts the agent `verifier` once, in a fresh context. The verifier reads the code as the owner who maintains it, compares it with the frame and checks the tests. Its report starts with the review sheet. The builder fixes what makes the code simpler, and leaves the rest to the owner |
-| 5 Review | Owner | Reads the review sheet and the frame, then the places that the verifier names, then the rest |
-| 6 Remember | Agent | Writes the rule behind each correction in `.claude/rules/corrections.md` and shows the line to the owner. Claude Code loads this file at each start. When a type, a lint rule or a test can catch the thing, the agent offers that check, and the line goes when the check is in |
+| 1 Intent | Owner | States the goal, or gives the story of the PO |
+| 2 Spec | Agent | The skill `spec` writes `tasks/in-progress/<task>/spec.md`. Each criterion names its source: the story, a person, the code, or `(proposed)` for a guess. It stops here only when an open question gives another frame |
+| 3 Frame | Owner | The skill `draft-frame` writes the frame in the real files and stops. For a screen it adds a page with a fake API. The owner reads the spec and the frame once, together, edits them, then commits or says "ok, build" |
+| 4 Leaf | Agent | Builds one scenario at a time under the frame, from a red test to a green one |
+| 5 Check | Agent | The skill `self-review` runs the checks of the repo and names the test of each criterion. The tool `spec-check` compares them. The agent `verifier` checks the criteria first, then reads the code as the owner who maintains it |
+| 6 Review | Owner | Reads the review in the chat: the questions, the part "Read", and the part "Skip" with what holds each line. Then the owner gives feedback in one sentence, or says that the task is done |
 
-A change that adds or changes no type, flow or module has no frame. The agent builds it at once, and the `verifier` does not run. `self-review` then reads the change as a new developer and checks the tests itself.
+A new field, a new case of a rule or a fix has an example in the code, so it needs no spec and no frame. The agent builds it at once, and the `verifier` does not run. `self-review` then makes the same tables.
+
+Before a line goes to "Skip", the agent asks one question: when this is wrong in production, can it be taken back? Money, goods, access, a delete or a change of many records and a contract that another team uses always go to "Read", also when each test is green. A flow with a lock, a retry or two systems that must agree can also get a small formal model. The agent proposes it with the frame, as `skills/draft-frame/references/model.md` says.
+
+## One file for each task
+
+`spec.md` holds all that git and the code cannot say: Need, Constraints, Acceptance criteria, Decisions, Order, Questions, Notes and the Original story. There is no plan file, no progress file and no review file. A plan answers three questions, and each has a better place: how it works is the frame, what goes to production first is the part Order, and the small steps are for the agent. Where the work stands comes from `git log`, from each `not written yet` and `it.todo` in the code, and from the criteria with no green test.
+
+The owner reads `spec.md`, and a file with steps to do by hand, such as a migration. The agent can add a file for long content of another kind, such as research, with one line in Notes. It writes a `progress.md` only when the owner wants one.
+
+When the task is done, what stays true goes to the repo: a term to the glossary, who owns which data to `ARCHITECTURE.md`, a decision that is hard to undo to `docs/adr/`, and an error that a machine can catch to a check.
+
+## Checks before instructions
+
+An agent can forget an instruction, but it cannot pass a red check. So a rule that a type, a lint rule or a test can hold becomes a check in the product repo, and its message says the fix. `repo-map` compares a repo with the list in `references/checks.md` and proposes what is missing. The owner picks.
+
+| Rules | Where they live |
+|---|---|
+| What needs a reader who understands the code, such as the shape of the main function | `rules/code.md`, `rules/nestjs.md`, `rules/security.md` |
+| What a check holds in full, such as "never return a raw entity" | The check, in the product repo |
+| The same, in a repo that has not turned the check on | `.claude/rules/unchecked.md` of that repo. A line goes when its check is on. With no such file, the agent holds the whole list |
+
+Lint does not decide the structure, the flow or the names. The frame and the rule for the main function do that.
 
 ## What it holds
 
 | Part | Path | Holds |
 |---|---|---|
-| Rules | `rules/` | `workflow.md` and `writing.md` load at the start of each session. `code.md` loads with a TypeScript file, `security.md` with a TypeScript or SQL file, and `nestjs.md` with a NestJS file |
+| Rules | `rules/` | `workflow.md` and `writing.md` load at the start of each session. `code.md` loads with a TypeScript file, `security.md` with a TypeScript or SQL file, and `nestjs.md` with a NestJS file. They hold only what no check can hold in full |
 | Guard | `plugins/harness/hooks/` | `guard.mjs` checks a tool call before it runs. `secret-paths.mjs` knows the secrets and `guard.yml`, `search-excludes.mjs` what a search leaves out, `shell-words.mjs` splits a shell command, and `code-writes.mjs` finds the file that a script writes |
-| Skills | `plugins/harness/skills/` | On each change: `draft-frame`, `self-review`. When the work fits: `diagnosing-bugs`, `repo-map`. Only when the owner types the name, such as `/harness:challenge-idea`: `challenge-idea`, `map-decisions`, `research-method`, `domain-modeling`, `codebase-design` |
+| Skills | `plugins/harness/skills/` | On a change with a frame: `spec`, `draft-frame`. On each change: `self-review`. When the work fits: `diagnosing-bugs`, `repo-map`. Only when the owner types the name, such as `/harness:challenge-idea`: `challenge-idea`, `map-decisions`, `research-method`, `domain-modeling`, `codebase-design` |
 | Agents | `plugins/harness/agents/` | `verifier` checks a change that has a frame, once, started by `self-review`. `researcher` reads primary sources and writes one file in `docs/references/`. `docs-reviewer` reviews instruction files and documents. It runs once when a change can break another file, such as a rename, and not for wording. The owner can call it at any time with `@agent-harness:docs-reviewer` |
 | Config | `config/` | The recommended settings with their merge script, and a status line |
-| Tools | `tools/` | `ste-check`, a checker for English text. `scaffold.sh`, which creates the folders and files of a workspace. `skill-trigger`, a test that a skill loads from its usual prompts. `replay`, a count of the past corrections that the verifier or the frame finds by itself |
+| Tools | `tools/` | `ste-check`, a checker for English text. `scaffold.sh`, which creates the folders and files of a workspace. `spec-check`, which compares the acceptance criteria of a `spec.md` with the test reports. `skill-trigger`, a test that a skill loads from its usual prompts. `replay`, a count of the past corrections that the verifier or the frame finds by itself |
 | Docs | `docs/` | The research behind the rules `code.md` (`code-style-sources.md`) and `security.md` (`secure-coding-sources.md`) |
 
 ## Guard
@@ -121,25 +146,25 @@ The skills and the rules expect this shape. Run `./install.sh scaffold [folder]`
 |---|---|
 | `projects/` | One repo for each area. The workspace repo tracks none of them |
 | `CLAUDE.md` | The areas of the workspace, with the install, the checks and the test command of each. It names each lint that runs with `--fix` |
-| `tasks/backlog/<task>/` | A task that waits. Its `task.md` holds only the ask. The agent takes it when the owner names it or asks for the next one |
-| `tasks/in-progress/<task>/` | A task in work. Its `task.md` holds the accepted frame, the decisions with their reason, and the next step. A large task also has a `map.md`. A change with no frame needs no folder. In a repo that is opened alone, the folder sits in the repo |
-| `tasks/done/<task>/` | A finished task. A folder moves here only when the owner says that the task is done |
+| `tasks/backlog/<task>/` | A task that waits. Its `spec.md` holds only the part Original. The agent takes it when the owner names it or asks for the next one |
+| `tasks/in-progress/<task>/` | A task in work, with its `spec.md`. A large task also has a `map.md`. A change with no frame needs no folder. In a repo that is opened alone, the folder sits in the repo |
+| `tasks/done/<task>/` | A finished task. A folder moves here only when the owner says that the task is done, and moves back when a bug opens it again |
 | `docs/references/` | Research of the workspace |
 | `docs/adr/` | Decision records that cover several repos |
-| `.claude/rules/` | The rules of the workspace only, such as its branch names. The agent keeps `corrections.md` here: what the owner corrected before |
+| `.claude/rules/` | The rules of the workspace only, such as its branch names |
 | `.claude/guard.yml` | A list of the paths that the guard blocks for Read, Edit, Write, Grep and a shell command. Each entry takes the form of `.gitignore`. A file that is not a list of texts blocks each call. `tools/scaffold.sh` writes it |
 | `.claude/settings.json` | The rules of the stack of this workspace. See the part Settings |
 | `.claude/skills/` | The skills that know the workspace, such as `pr` |
 
-Each repo holds its own `ARCHITECTURE.md` and `docs/glossary.md`. A repo that is opened alone also holds its own `.claude/rules/corrections.md`. A repo that uses `tasks/` for something else keeps its own name for the folder.
+Each repo holds its own `ARCHITECTURE.md` and `docs/glossary.md`. `repo-map` also writes its `.claude/rules/unchecked.md`. A repo that uses `tasks/` for something else keeps its own name for the folder.
 
-To move a workspace of version 0.8.0 or older, rename its folder before you run the scaffold: `mv works tasks`. The three folders below it keep their names, and the records of an old item stay as they are.
+To move a workspace of version 0.8.0 or older, rename its folder before you run the scaffold: `mv works tasks`. The three folders below it keep their names, and the records of an old item stay as they are. A new session reads `spec.md`, so put the records of an open item in one.
 
 A rule of `deny` wins over `ask`, and `ask` wins over `allow`, in whichever settings file the rule is.
 
 ## Checks
 
-- `bun test --timeout 60000 ./tools ./plugins ./config` runs the tests of `ste-check`, `skill-trigger`, `replay`, the scaffold, the installer, the guard and the settings merge. The installer test runs in a throwaway home, takes about 5 seconds, and skips when `claude` is not installed.
+- `bun test --timeout 60000 ./tools ./plugins ./config` runs the tests of `ste-check`, `spec-check`, `skill-trigger`, `replay`, the scaffold, the installer, the guard and the settings merge. The installer test runs in a throwaway home, takes about 5 seconds, and skips when `claude` is not installed.
 - CI runs the same command on bun 1.2.21, on Linux and macOS, for each pull request and each push to `main`. It has no `claude`, so it skips the installer test and does not run `claude plugin validate`.
 - `claude plugin validate .` checks the marketplace and the plugin.
 - `bun ~/.claude/harness/tools/skill-trigger/run.mjs ~/.claude/harness/tools/skill-trigger/evals.md <out.json>`, run from a workspace, checks that each skill that the agent loads by itself does so from its usual prompts. It needs a signed-in `claude`, and stops with the reason when `claude` cannot answer.
