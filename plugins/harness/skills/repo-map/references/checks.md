@@ -1,6 +1,6 @@
 # The checks that a TypeScript repo needs
 
-Each check here stops an error that a reader misses, or a shape that the owner corrects. A repo that lacks one leaves that error to the owner.
+Each check here stops an error that a reader misses. An agent can forget an instruction, but it cannot pass a red check. So a check replaces an instruction, and it lives in the repo that it checks. A repo that lacks one leaves that error to the owner.
 
 ## Read what is on
 
@@ -38,9 +38,65 @@ Each check here stops an error that a reader misses, or a shape that the owner c
 
 - For supertest in Jest, give `expect-expect` the option `assertFunctionNames: ['expect', 'request.**.expect']`.
 
+## The checks that hold a rule
+
+Each one replaces a line of a rule file. The files are in `assets/checks/` of this skill: `harness-patterns.mjs` holds patterns for `no-restricted-syntax` of ESLint, and `harness-rules.mjs` holds three rules of our own. Two of them read the types.
+
+| Check | Rule that it holds |
+|---|---|
+| `switch-exhaustiveness-check`, on a union of the results | Handle each reason of a rejection |
+| pattern `noCatchThatOnlyLogs` | Never catch an error only to log it |
+| a type for the id of the caller, as below | Check that this caller can use the id |
+| rule `no-spread-of-request` | Never spread a request body |
+| rule `no-entity-in-answer` | Never return a raw entity |
+| `all-properties-are-whitelisted` of `@darraghor/eslint-plugin-nestjs-typed`, for `class-validator` | Validate each field of a request |
+| patterns `dtoIsClass`, `noTypeImportOfDto`, `requestIsDto` | The DTO rules of NestJS |
+
+These hold a part of a rule, so the line stays in the rule file:
+
+| Check | What it sees | What it misses |
+|---|---|---|
+| pattern `useTerm`, one for each word that the glossary rejects | `client`, when the glossary says customer | A new concept with no term |
+| rule `short-comment` | A comment of three lines or more | A comment that says nothing |
+| pattern `noSecretInLog` | A variable called `token` or `body` | Personal data under another name |
+| pattern `deniesOnFailure`, for `*.guard.ts` | A `catch` that returns `true` | A default in another file |
+| pattern `sqlParameters` | A value put into the text of `query()` or `where()` | A query that another function builds |
+
+A pattern and `no-spread-of-request` know a DTO and an entity by the end of the name, `Dto` or `Entity`, so adapt them to the names of the repo.
+
+**The id of the caller.** Give the id a type that only the access guard can make, and let each lookup ask for it. A lookup without the caller then fails the type check, and so does an id from the request:
+
+```ts
+declare const signedIn: unique symbol
+export type CustomerId = string & { [signedIn]: true }
+
+findOrderOf(customer: CustomerId, orderId: string): Promise<Order | null>
+```
+
+**The config.** Copy the two files into the repo, and turn on only the names that the owner picked:
+
+```js
+import harness from './eslint/harness-rules.mjs'
+import { deniesOnFailure, patterns, unfinished, useTerm } from './eslint/harness-patterns.mjs'
+
+const restricted = [patterns.dtoIsClass, useTerm('customer', ['client', 'buyer']), ...(process.env.CI ? unfinished : [])]
+
+export default [
+  { files: ['src/**/*.ts'], plugins: { harness }, rules: { 'no-restricted-syntax': ['error', ...restricted], 'harness/no-spread-of-request': 'error' } },
+  { files: ['**/*.guard.ts'], rules: { 'no-restricted-syntax': ['error', ...restricted, deniesOnFailure] } },
+]
+```
+
+ESLint keeps only the last `no-restricted-syntax` that matches a file, so give each entry the whole list. A repo that uses this rule already adds the patterns to its own list.
+
+## The checks that a change is finished
+
+- The patterns `unfinished` fail in CI on a function that throws `not written yet`, and on `it.todo`, `it.skip` and `it.only`. They are off on the machine of a developer, because an accepted frame holds them until the build ends.
+- `tools/spec-check/run.mjs` of the harness compares each acceptance criterion of a `spec.md` with the test reports, and fails on a criterion with no green test and no line `Proof:`. It needs the file, so it runs in CI only when the `tasks/` folder is in the repo. Copy the one file there. In a workspace, the skill `self-review` runs it.
+
 ## Turn one on in a repo with old errors
 
-One check is one change. Start with the check that would have caught the last corrections.
+One check is one change, and the same change deletes its line from `.claude/rules/unchecked.md`. Start with the check that would have caught the last errors.
 
 - **ESLint 9.24 or later:** set the rule to `error`, run `npx eslint <folder> --suppress-rule <rule>`, and commit `eslint-suppressions.json`. New code must pass from then on. A new error in an old file makes ESLint report each error of that rule in the file. After a fix, run `--prune-suppressions`.
 - **Older ESLint:** turn the rule on with a `files` entry for the new folders, and add a folder when it is clean.
@@ -49,3 +105,5 @@ One check is one change. Start with the check that would have caught the last co
 ## Sources
 
 The names come from the rule pages of eslint.org, typescript-eslint.io, react.dev and the two test plugins, and from the tsconfig reference of typescriptlang.org. On 2026-12-23, each check failed on a bad line in a sample repo: ESLint 10.17, typescript-eslint 8.77, TypeScript 6.0 and eslint-plugin-react-hooks 7.1. With oxlint 1.99 and TypeScript 7.1, they failed too, but the Jest names were not tried there. `set-state-in-effect` is not in eslint-plugin-react-hooks 6.0 or older, and the `regex` pattern is not in ESLint 9.5 or older.
+
+The patterns and the three rules ran on 2026-12-24 with ESLint 9 and typescript-eslint 8 on a sample of five NestJS files. Each of the 18 bad lines failed, and the same files without the errors passed. They did not run on a real repo or with oxlint.

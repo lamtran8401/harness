@@ -20,8 +20,9 @@ Goal: an `ARCHITECTURE.md` that tells an agent where code goes before it writes 
 
 3. Read the code: its parts, its shared code, and how the parts import each other. Each place where the code differs from the target goes to "Gaps to target", never into the target. The "Gaps to target" part of each reference lists the gaps to look for.
 4. Compare the type check, the lint and the tests of the repo with `references/checks.md`. Write each missing check under "Missing checks", with what gets past without it. Change no config and add no package. The owner picks a check, and each pick is a change of its own.
-5. Copy `assets/architecture-template.md` to `ARCHITECTURE.md` at the root of the repo, and fill it.
-6. Show it to the owner, who can change any line. Each target choice that the owner changes, or that leaves the reference, gets its reason in the Why column.
+5. Copy `assets/unchecked-rules.md` to `.claude/rules/unchecked.md` of the repo, and delete each line whose check is on. The agent holds the rest until the owner turns the check on. In a repo with no NestJS, delete that part. When no line is left, keep the file with the word "none", because an agent takes a missing file for a repo that nobody compared.
+6. Copy `assets/architecture-template.md` to `ARCHITECTURE.md` at the root of the repo, and fill it.
+7. Show it to the owner, who can change any line. Each target choice that the owner changes, or that leaves the reference, gets its reason in the Why column.
 
 ## Shape
 
@@ -43,7 +44,7 @@ A repo map names the `verify` skill of the repo, which runs the app as a user do
 
 ## Update
 
-- A map with no part "Missing checks" gets one: do step 4 once.
-- A change that closes a gap or turns on a check removes its line. A change that adds a part updates the Parts table in the same commit.
+- A map with no part "Missing checks", or a repo with no `.claude/rules/unchecked.md`, gets it: do steps 4 and 5 once.
+- A change that closes a gap removes its line. A change that turns on a check removes its line in the map and in `.claude/rules/unchecked.md`. A change that adds a part updates the Parts table in the same commit.
 - Replace a line that no longer holds. A map that is out of date misleads more than no map.
 - When a line rests on a decision with impact, name its ADR by the workspace path `docs/adr/<file>` as text, because the repo can be cloned alone.
