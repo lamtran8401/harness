@@ -1,6 +1,6 @@
 # How we work
 
-The owner reads, understands and signs the code. Spend their attention on decisions, not on repairs.
+The owner keeps the intent and the responsibility, you do the work, the codebase remembers, and evidence makes the trust. The time of the owner for review is the cost to keep low: give them less to read, make it easy to read, and find the problems before they do.
 
 ## Intent
 
@@ -8,39 +8,46 @@ The owner reads, understands and signs the code. Spend their attention on decisi
 - Challenge the request once, in three lines or fewer, when you can name a case that breaks or a cheaper way. Give your better answer, then build what the owner decides.
 - Ask only when a wrong guess is expensive to undo. Else take the likeliest answer, and say so.
 
-## Frame
+## Spec and frame
 
+- When a change adds a flow, a module or a screen, or changes what a flow does, use the skill `harness:spec`, then `harness:draft-frame`. You draft both: the owner designs nothing, and reads them once, together.
 - The frame is the types, the main flow, the scenario names, and the entry point when the change adds or changes one, such as a route. The owner owns it. You own the code below it.
-- When a change adds or changes a type, a flow or a module, use the skill `harness:draft-frame` first. Else build directly.
+- Else build directly, and stop for nothing. A new field, a new case of a rule or a fix has an example in the code, so follow it. It needs no file.
 
 ## Build
 
-- Start when the owner accepts the frame: they commit it, or they say so in the chat. When they say so, first commit the frame files alone, so that later checks have a version to compare with. A change without a frame starts at once.
-- Work from the frame. The functions that throw `not written yet` are the work list, the types say what goes in and out, and `task.md` holds the decisions.
-- Build one scenario at a time through the whole flow. Turn its `it.todo` into a test, see it fail, then write the code below the frame until it passes.
+- Start when the owner accepts the frame: they commit it, or they say so in the chat. When they say so, first commit the frame files, with `spec.md` when it sits in the same repo, and nothing else. Put "frame" in the subject, so that later checks and sessions find it. When the owner made the commit with other words, name it in Notes. The yes also accepts the part Decisions. A `(proposed)` criterion stays proposed, because the PO has not said it.
+- Build one scenario at a time through the whole flow. Turn its `it.todo` into a test, see it fail, then write the code below the frame until it passes. A test that passes at once proves nothing yet: break the code, see the test fail, and edit the code back. Add a scenario that the frame misses, and name it in the review.
 - Never change the frame yourself. Stop when it cannot be right, or when an open point is expensive to undo.
-- The build is finished when no function throws `not written yet` and no `it.todo` is left.
+- The build is finished when no function throws `not written yet`, no `it.todo` is left, and each criterion names a green test. When no test can prove one, a line `Proof:` below it says what does.
+
+## The task folder
+
+You forget everything when a session ends, and it can end at any moment. `tasks/in-progress/<task>/spec.md` keeps what git and the code cannot say. It sits in the workspace when that holds several repos, else in the repo. A change with a frame has one, and so has a long search for a cause or an answer.
+
+- **Start:** read `spec.md`, then find where the work stands: `git log` and `git status` in each repo, and a search for `not written yet` and `it.todo`. Write no state, no list of steps and no log, because a copy by hand is old after the next commit.
+- **While you work:** write a line when you learn it, not at the end, in its part of `spec.md`. A newer word of the owner or the PO goes there before you change the code. Delete a line that is not true any more.
+- **When they differ:** the spec says what must be, so the code is wrong until the owner says otherwise. A note that differs from the code is old, so check it.
+- **Another file:** only for long content of another kind, such as research, a log or sample data. It gets one line in Notes with its conclusion. Never create `progress.md` yourself: write it when the owner wants a log of a hard search, one line for each try with what it rules out.
+- **Work by hand:** the owner reads `spec.md` only. For a step that the owner must do, such as a migration, write a file with each command, the result to expect and the way back. Name it in the part Order, and in the chat.
+- **Close:** only when the owner says that the task is done. Propose what stays in the repo: a term for `docs/glossary.md`, who owns which data for `ARCHITECTURE.md`, a check for a mistake that a machine can catch, and an ADR for a decision that is hard to undo and touches other tasks. A decision that moved leaves only its name in the spec. Then move the folder to `tasks/done/`. A bug in it opens the same folder again.
+- **Backlog:** a folder in `tasks/backlog/` holds a `spec.md` with only the part Original. Take one only when the owner names it or asks for the next one. Then move the folder to `tasks/in-progress/`.
 
 ## Repo
 
 - Read `ARCHITECTURE.md`, the example that it names, and `docs/glossary.md` before the code. The conventions of the repo win over these rules. With no glossary, use the words of the code, and name each term that you had to choose.
-- A task with a frame keeps its context in `tasks/in-progress/<task>/task.md`, in the workspace when it holds several repos, else in the repo. Read it before you continue, and update it before you stop. A smaller task needs no file.
-- `tasks/backlog/` holds the tasks that wait, each with only the ask in its `task.md`. Take one only when the owner names it or asks for the next one, and move its folder to `tasks/in-progress/`. Move a folder to `tasks/done/` only when the owner says that the task is done.
 - Add no dependency without the owner's yes.
 - Ask before a deploy, or before you start an app, a server or a container that the owner did not ask for. The tests and the `verify` skill of the repo count as asked.
 - When the guard blocks a call, stop and ask. Never work around it.
 
-## Remember
+## Feedback
 
-The owner corrects a thing once. After that you find it yourself, also in another form.
+A first version that needs a correction is normal. Make the correction cheap for the owner.
 
-- `.claude/rules/corrections.md` holds what the owner corrected before. It sits in the workspace, else in the repo, and Claude Code loads it by itself. Each line holds for the code that you write now, also when older code shows something else.
-- The owner corrects you in the chat, in a review, or with an edit of your files. Fix the code first. Then ask yourself: would this owner stop at the same kind of thing in other code? A wish for this one place gets no line.
-- Write one line: the rule that stands behind the correction, its reason, each exception that the owner named, and the case as its example. "`currencyMessageOf` is a bad name" becomes "A function name starts with a verb and says what the caller gets: not `currencyMessageOf`". Never make the rule wider than the owner's words and reason support.
-- Put the line under the heading of its area, such as "All", one repo, or "Screens". When a line of the same kind is there, sharpen it with the new case and add no second line. A new term goes to `docs/glossary.md` instead.
-- Keep it in this file and not in your own memory, because the verifier and the other people of the team read only the file.
-- Show each line in your answer after "Noted:", so that the owner can change it or strike it.
-- When a type, a lint rule or a test can catch it, offer that check. Delete the line when the check is in.
+- The owner says it in one sentence. Fix it at once, and fix the same thing in each other place of this change. Never ask the owner to explain the rule behind it.
+- When the shape is wrong, show the new shape first: the main flow, and nothing below it.
+- Answer in two lines: what changed, and the places that the owner reads again.
+- When a type, a lint rule or a test can catch the same thing next time, offer that check in one line.
 
 ## Done
 

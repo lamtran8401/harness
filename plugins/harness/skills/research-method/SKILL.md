@@ -57,7 +57,8 @@ Test the top option before you recommend it: a prototype, a benchmark or a failu
 ## Record
 
 - `docs/references/<topic>.md` puts the answer first, then the findings with their sources, then a part "Not checked".
-- The decision and its reason go in one line of `tasks/in-progress/<task>/task.md`.
+- When the question has a task folder, its `spec.md` holds the question, the measures that decide it, and in Notes one line for each file with its conclusion.
+- The decision and its reason go in one line of the part Decisions of that `spec.md`.
 
 ## Gotchas
 

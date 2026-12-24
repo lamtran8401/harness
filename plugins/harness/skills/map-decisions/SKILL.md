@@ -40,4 +40,4 @@ Refer to a decision by its name, never by its number alone.
 
 ## The end
 
-When no decision is open, show the list of flows and stop. The owner picks the first flow. Then the skill `harness:draft-frame` drafts its frame, in a `tasks/in-progress/<flow>/` of its own. Draft no frame for a later flow before the first one works, because the first one changes what you know.
+When no decision is open, show the list of flows and stop. The owner picks the first flow. Then the skill `harness:spec` writes its spec and `harness:draft-frame` its frame, in a `tasks/in-progress/<flow>/` of its own. Draft no frame for a later flow before the first one works, because the first one changes what you know.

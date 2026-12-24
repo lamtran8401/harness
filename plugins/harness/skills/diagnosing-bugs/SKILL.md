@@ -13,7 +13,11 @@ Goal: the cause of the bug is known and shown, a regression test locks the fix, 
 - **Shrink the case.** Check that the signal shows the symptom of the owner, not a failure next to it. Remove inputs, steps and config one at a time while it still fails.
 - **Rank the causes.** Write 3 to 5 candidate causes, each with a test that tells it apart: "when X is the cause, a change of Y makes the failure stop". Show the list to the owner, who can know a recent change.
 - **Probe one cause at a time.** Prefer the debugger to logs, and logs at the boundaries of a part to logs in each line. For a slowdown, measure a baseline before each change.
-- **Fix under a test.** Write the regression test at the code path where the bug lives, see it fail, fix the cause, and see it pass. Run the first signal again. When the cause is in a type or a main flow, use the skill `harness:draft-frame` before the fix.
+- **Fix under a test.** Write the regression test at the code path where the bug lives, see it fail, fix the cause, and see it pass. Run the first signal again. When the fix changes what a main flow does, use the skill `harness:draft-frame` before it.
+
+## A long search
+
+A bug that you find at once needs no file, except when its task already has a folder. Then open that folder again. When the search can outlast the session, open `tasks/in-progress/<bug>/spec.md`: the signal is the acceptance criterion, and Notes holds each cause that you ruled out, with its evidence. Offer the owner a `progress.md` when the path matters as much as the result, and write it only on their yes.
 
 ## Done when
 
