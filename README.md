@@ -28,7 +28,7 @@ The shape of a change is the **frame**: the types, the main flow, the scenario n
 | 2 Spec | Agent | The skill `spec` writes `tasks/in-progress/<task>/spec.md`. Each criterion names its source: the story, a person, the code, or `(proposed)` for a guess. It stops here only when an open question gives another frame |
 | 3 Frame | Owner | The skill `draft-frame` writes the frame in the real files and stops. For a screen it adds a page with a fake API. The owner reads the spec and the frame once, together, edits them, then commits or says "ok, build" |
 | 4 Leaf | Agent | Builds one scenario at a time under the frame, from a red test to a green one |
-| 5 Check | Agent | The skill `self-review` runs the checks of the repo and names the test of each criterion. The tool `spec-check` compares them. The agent `verifier` checks the criteria first, then reads the code as the owner who maintains it |
+| 5 Check | Agent | The skill `self-review` runs the checks of the repo and names the test of each criterion. The tool `spec-check` compares them. The agent `verifier` checks the criteria first, then reads the code as the owner who maintains it. It compares the change with `ARCHITECTURE.md`, the ADRs and the code that exists, and each new name with the glossary, the spec and the code |
 | 6 Review | Owner | Reads the review in the chat: the questions, the part "Read", and the part "Skip" with what holds each line. Then the owner gives feedback in one sentence, or says that the task is done |
 
 A new field, a new case of a rule or a fix has an example in the code, so it needs no spec and no frame. The agent builds it at once, and the `verifier` does not run. `self-review` then makes the same tables.
