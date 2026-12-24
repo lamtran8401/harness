@@ -1,32 +1,36 @@
 ---
 name: draft-frame
-description: Drafts the types, the main flow, the entry point and the scenario names of a change in the real files, then stops for the owner. Use before a change that adds or changes a type, a flow or a module.
+description: Drafts the types, the main flow, the entry point and the scenario names of a change in the real files, then stops for the owner. Use after `harness:spec`, before the build of a change that adds a flow, a module or a screen, or that changes what a flow does.
 ---
 
 # Draft the frame
 
-Goal: the owner decides the shape while it is still one screen of code.
+Goal: the owner decides the shape while it is still one screen of code. They read this once, together with the spec, and not again after the build.
 
-1. Read `ARCHITECTURE.md`, the glossary when there is one, and the example that they name. Use the Explore agent for a wide search, but read each file that you will change yourself.
+Without a `spec.md` for the task, use the skill `harness:spec` first. For a bug, the `spec.md` can be three lines: what fails, how to see it, and what must happen.
+
+1. Read `spec.md`, `ARCHITECTURE.md`, the glossary when there is one, and the example that they name. Use the Explore agent for a wide search, but read each file that you will change yourself.
 2. Write the frame in the real files, with final names. Take each word from the glossary, else from the API or the type that you call. One thing keeps one word: when the API says `fetchInvoice`, write no `loadBill` next to it:
    - `*.types.ts`: the types, with each state as a union. Each type is a thing of the business. Write no type that only carries data from one of your functions to the next, such as a list of changes: compare and write in the flow.
    - `*.flow.ts`: the main function, in 40 lines or fewer. On the frontend, write `*.screen.tsx`, as "A screen" below says. Each state has one home and no copy: the component that changes it, or its parent when the parent shows or sends the same value. A parent that needs only a fact, such as "the address is complete", gets only that fact.
    - The entry point, when the change adds or changes one: the route or the message in the real controller or handler. Show its request and response types, and the answer for each rejection. It only checks the input and calls the flow, so write it whole.
-   - `*.spec.ts`: one `it.todo` for each scenario, in business words. For a screen, name what the user sees at each moment, and the pause before it changes: while they type, while it loads, when it is empty and when it fails. A message shows when the thing that it names happens, never before.
+   - The contract between two repos: the same types in the real files of both sides, when both are in the workspace. Then the build can start in any repo.
+   - `*.spec.ts`: one `it.todo` for each scenario, in business words. Each acceptance criterion has at least one, because work with no scenario leaves no mark in the code, and a later session misses it. This includes the last step, such as the place where the page shows the new form. For a screen, name what the user sees at each moment, and the pause before it changes: while they type, while it loads, when it is empty and when it fails. A message shows when the thing that it names happens, never before.
 3. Give each function that the flow calls its final signature and one line that uses its own parameters, because an unused parameter fails the lint:
 
    ```ts
    throw new Error('not written yet', { cause: { order, lines } })
    ```
 
-   A function that returns a promise gets no `async` yet. Run the type check and the lint until both pass.
-4. Stop. Write this in the chat, in ten lines or fewer:
-   - the files, in reading order
+   A function that returns a promise gets no `async` yet. Run the type check and the lint until both pass. A test of a flow that the frame changes can fail until the build ends. Say which one, and never change what it expects without the owner.
+4. Look at the flow once more. When it holds a lock or a resource of another system, tries again, or runs in two places at once, read `references/model.md`. When the model checker is installed, check the flow before the owner reads it. Else name in the message what a model would check, and ask to install it.
+5. Stop. Write this in the chat, in ten lines or fewer:
+   - `spec.md`, then the files of the frame, in reading order
    - your objection to the request, and the answer that you drafted
    - what the frame does not decide yet, and each term that you had to choose
    - the choice that you doubt most
-5. The owner edits the files, then commits them or accepts them in the chat. Write the commit of the accepted frame in `task.md`, with each decision and its reason.
-6. Read the edits of the owner, and use the same words and the same size of steps in the code below. An edit is a correction too, so handle it as the part Remember of `workflow.md` says. Then build, as that rule says.
+6. The owner edits the files, then commits them or accepts them in the chat. When they correct the reading of a criterion, change `spec.md` first, then the frame. Each choice that they settle goes to the part Decisions.
+7. Read the edits of the owner, and use the same words and the same size of steps in the code below. Then build, as the rule `workflow.md` says.
 
 ## A screen
 
