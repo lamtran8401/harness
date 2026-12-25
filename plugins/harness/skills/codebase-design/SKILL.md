@@ -21,11 +21,11 @@ Goal: modules whose interface is small next to what they do, so that a caller le
 
 - Name each caller and what it needs. Start from the smallest interface that serves all of them.
 - Remove the module in your head. When its logic would spread into many callers, it earns its place; when nothing would change, it only passes calls through.
-- Take dependencies as parameters, never build them inside. Return a result; never change an object of the caller.
+- Take dependencies as parameters, never build them inside. Return a result; never change an object of the caller, except through a method of its class.
 - Add a seam only where something varies. One adapter is a guess; a second one, such as a test fake, makes the seam real.
 - For an interface that matters, compare two or more shapes before you choose: `references/design-it-twice.md`.
 - For a cluster of shallow modules to merge, `references/dependencies.md` says how each kind of dependency is tested after the merge.
-- When a new deep module names a domain concept, use the term of `docs/glossary.md`, and ask the owner for one when it is missing.
+- When a new deep module names a domain concept, use the term of `docs/glossary.md`.
 
 The result is code, not a document: the types and the signatures of the interface. The skill `harness:draft-frame` puts them in the frame.
 

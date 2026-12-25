@@ -12,7 +12,7 @@ Goal: the owner, the code and each agent use one word for each domain concept, a
 | File | Holds |
 |---|---|
 | `docs/glossary.md` | the terms of the domain of the repo, in the shape of `assets/glossary-template.md` |
-| `docs/adr/<nnnn>-<slug>.md` | one decision each, in the shape of `assets/adr-template.md`, with the next free number |
+| `docs/adr/<nnnn>-<slug>.md`, in the repo that it covers, or in the workspace when it covers several | one decision each, in the shape of `assets/adr-template.md`, with the next free number |
 
 Create `docs/glossary.md` in the repo with the first term that the owner settles. When a frontend and a backend repo share a domain, the backend repo owns the glossary, and `ARCHITECTURE.md` of the frontend links to it.
 
@@ -33,5 +33,4 @@ Offer a record only when all three hold: the decision is expensive to undo, a la
 ## Gotchas
 
 - The glossary holds what a term means in the domain, never how the code does it. A timeout, a cache or a retry is not a domain term.
-- When your output names a domain concept that the glossary lacks, name the gap instead of a new word of your own.
 - When your output goes against a record, say so and name the record.

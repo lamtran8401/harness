@@ -37,7 +37,7 @@ Write them in this order, and leave out a part that has no line. In the `tasks/`
 5. **Order.** Only when a wrong order breaks something in production: several repos, a migration, an old and a new version that run together. One line for each step, with its check and the way back. The order of the build needs no line, because the frame holds the contracts.
 6. **Questions.** For the PO first, then for the owner. Three or fewer in total.
 7. **Notes.** For the next session: a fact that took effort to find, with its limit and its evidence, what was tried and is not the cause, and what nobody checked. Name a function, never a line number.
-8. **Original.** The story, word for word, with its link. Delete the file that it came in.
+8. **Original.** The story, word for word, with its link. Delete a file of the task folder that holds only this text.
 
 ## Questions
 

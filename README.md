@@ -33,7 +33,7 @@ The shape of a change is the **frame**: the types, the main flow, the scenario n
 
 A new field, a new case of a rule or a fix has an example in the code, so it needs no spec and no frame. The agent builds it at once, and the `verifier` does not run. `self-review` then makes the same tables.
 
-Before a line goes to "Skip", the agent asks one question: when this is wrong in production, can it be taken back? Money, goods, access, a delete or a change of many records and a contract that another team uses always go to "Read", also when each test is green. A flow with a lock, a retry or two systems that must agree can also get a small formal model. The agent proposes it with the frame, as `skills/draft-frame/references/model.md` says.
+Before a line goes to "Skip", the agent asks one question: when this is wrong in production, can it be taken back? Money, goods, access, a delete or a change of many records and a contract that another team uses always go to "Read", also when each test is green. A flow with a lock, a retry or two systems that must agree can also get a small formal model. The agent proposes it with the frame, as `plugins/harness/skills/draft-frame/references/model.md` says.
 
 ## One file for each task
 
@@ -45,13 +45,13 @@ A new business term goes to the glossary with the accepted frame. When the task 
 
 ## Checks before instructions
 
-An agent can forget an instruction, but it cannot pass a red check. So a rule that a type, a lint rule or a test can hold becomes a check in the product repo, and its message says the fix. `repo-map` compares a repo with the list in `references/checks.md` and proposes what is missing. The owner picks.
+An agent can forget an instruction, but it cannot pass a red check. So a rule that a type, a lint rule or a test can hold becomes a check in the product repo, and its message says the fix. `repo-map` compares a repo with the list in `plugins/harness/skills/repo-map/references/checks.md` and proposes what is missing. The owner picks.
 
 | Rules | Where they live |
 |---|---|
 | What needs a reader who understands the code, such as the shape of the main function | `rules/code.md`, `rules/nestjs.md`, `rules/security.md` |
-| What a check holds in full, such as "never return a raw entity" | The check, in the product repo |
-| The same, in a repo that has not turned the check on | `.claude/rules/unchecked.md` of that repo. A line goes when its check is on. With no such file, the agent holds the whole list |
+| What a check holds in full, such as "never spread a request body" | The check, in the product repo |
+| The same, in a repo that has not turned the check on, and what a check sees only in part | `.claude/rules/unchecked.md` of that repo. A line goes when its check is on. With no such file, the agent holds the whole list |
 
 Lint does not decide the structure, the flow or the names. The frame and the rule for the main function do that.
 
@@ -84,12 +84,12 @@ The guard does not check a git command that loses local work, because Claude Cod
 
 For a recursive `grep`, `egrep`, `fgrep` or `rg` command, the hook does not block: it adds flags that leave each secret out. The names come from the built-in list, `.claude/guard.yml` and the `Read(...)` deny rules of the settings. `grep` leaves out a name in each folder, so the entry `config/prod` leaves out each file and folder named `prod`. The hook blocks the search in two cases:
 
-- The hook cannot add the flags, and the folder holds a secret. This covers `ag`, `git grep`, `bash -c`, and a command with a subshell, `$(...)`, a heredoc, an escape outside quotes or an escaped quote.
+- The hook cannot add the flags, and the folder holds a secret. This covers `ag`, `bash -c`, and a command with a subshell, `$(...)`, a heredoc, an escape outside quotes or an escaped quote.
 - No flag can leave the secret out, such as for the entry `config/*` or for a search inside a secret folder.
 
 The Grep tool keeps the block: its `glob` can skip an env file, such as `!.env*`.
 
-This stops mistakes only. A wildcard such as `cat app/.en*`, `find -exec`, a copy of a folder, git history or a script can still read a secret. The guard does not check a plain `rm`, or a redirect over a source file.
+This stops mistakes only. A wildcard such as `cat app/.en*`, `find -exec`, `git grep` in tracked files, a copy of a folder, git history or a script can still read a secret. The guard does not check a plain `rm`, or a redirect over a source file.
 
 A command that the owner runs with `!` does not pass through a hook. A plugin cannot carry a rule, so the rules live beside the plugin and not in it.
 

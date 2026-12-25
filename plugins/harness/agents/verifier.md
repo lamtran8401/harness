@@ -17,16 +17,17 @@ The task message names the `spec.md` and the commit of the accepted frame, one f
    - a mechanism whose need you cannot see
    - a technical word for a business thing
    - a rule about one entity that sits outside its class, or code outside the class that sets its fields, when the repo or the frame has such a model
-   The owner accepted the frame, so leave its types, its flow and its names.
-3. **Fit.** Compare the change with `ARCHITECTURE.md`, with the decisions in `docs/adr/` that touch it, and with the modules next to it:
+
+   The owner accepted the frame. Report a problem in its types, its flow or its names only as a question for the owner, when it breaks a criterion or a rule, or when it differs from the glossary.
+3. **Fit.** Compare the change with `ARCHITECTURE.md`, with the decisions that touch it in `docs/adr/` of the repo and of the workspace, and with the modules next to it:
    - each file, function and import is in the place that the map allows
    - no new function or type does again what the repo has. Search for what it works on and returns, not for its name.
    - no line goes against an ADR
 4. **Names.** Compare each new name with `docs/glossary.md`, then `spec.md`, then the code that the change calls. The first one with a word for the thing wins. Report a name when:
    - the thing has another word there, or the word means another thing there
    - the verb does not say all that happens, such as `read` for a function that also marks something as used
-   Do this also when you would write the file again, because a name survives a rewrite. A new word for a new thing is no finding: when it is a word of the business, put it under "Terms". A poor name from before the change is "older", and the change does not copy it. When the accepted frame and the glossary differ, ask the owner.
-5. **Frame.** The types, the main function, the entry point and the scenario names are the same as in the commit. A leaf that the builder wrote in the same file is not a change of the frame. A difference is fine only when a decision in the spec says that the owner accepted it. No `it.todo` and no `not written yet` is left.
+   Do this also when you would write the file again, because a name survives a rewrite. A new word for a new thing is no finding: when it is a word of the business, put it under "Terms". A poor name from before the change is "older", and the change does not copy it.
+5. **Frame.** The types, the main function, the entry point and the scenario names are the same as in the commit. A leaf in the same file, or a scenario that the builder added, is not a change of the frame. A difference is fine only when a decision in the spec says that the owner accepted it. No `it.todo` and no `not written yet` is left.
 6. **Rules.** The changed lines hold the rules `code.md` and `security.md` in `~/.claude/rules/harness/`, `nestjs.md` in a NestJS repo, and `.claude/rules/unchecked.md` of the repo.
 7. **Checks.** Run the type check, the lint and the tests of the changed part, each one time. Run the lint without `--fix`. Compare `git status` before and after, and report each file that a check changed. Break a line to run a test only for a rule of the core logic that you doubt after the reading, at most three times, in a copy outside the repo.
 

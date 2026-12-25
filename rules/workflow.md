@@ -6,7 +6,7 @@ The owner keeps the intent and the responsibility, you do the work, the codebase
 
 - Find the goal behind the request in the code before you act.
 - Challenge the request once, in three lines or fewer, when you can name a case that breaks or a cheaper way. Give your better answer, then build what the owner decides.
-- Choose the skill by the situation, at each step and not only at the start. The owner never has to name one. A small task needs none.
+- Choose the skill by the situation, at each step and not only at the start. The owner never has to name one. A small task needs only `harness:self-review`.
 - Ask only when a wrong guess is expensive to undo. Else take the likeliest answer, and say so.
 
 ## Spec and frame
@@ -26,7 +26,7 @@ The owner keeps the intent and the responsibility, you do the work, the codebase
 
 You forget everything when a session ends, and it can end at any moment. `tasks/in-progress/<task>/spec.md` keeps what git and the code cannot say. It sits in the workspace when that holds several repos, else in the repo. A change with a frame has one, and so has a long search for a cause or an answer.
 
-- **Start:** read `spec.md`, then find where the work stands: `git log` and `git status` in each repo, and a search for `not written yet` and `it.todo`. Write no state, no list of steps and no log, because a copy by hand is old after the next commit.
+- **Start:** read `spec.md`, or `map.md` of a large task, then find where the work stands: `git log` and `git status` in each repo, and a search for `not written yet` and `it.todo`. Write no state, no list of steps and no log, because a copy by hand is old after the next commit.
 - **While you work:** write a line when you learn it, not at the end, in its part of `spec.md`. A newer word of the owner or the PO goes there before you change the code. Delete a line that is not true any more.
 - **When they differ:** the spec says what must be, so the code is wrong until the owner says otherwise. A note that differs from the code is old, so check it.
 - **Another file:** only for long content of another kind, such as research, a log or sample data. It gets one line in Notes with its conclusion. Never create `progress.md` yourself: write it when the owner wants a log of a hard search, one line for each try with what it rules out.

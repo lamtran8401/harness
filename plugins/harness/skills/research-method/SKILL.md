@@ -51,7 +51,7 @@ Use numbers and dates.
 
 Choose one: adopt, integrate, extend or design. When two options tie, take the smaller one. A design of your own must say what the existing solutions cannot do here, what it costs to own, and why the gain is worth that cost.
 
-Test the top option before you recommend it: a prototype, a benchmark or a failure case. When you cannot test it, say so.
+At level 3, test the top option before you recommend it: a prototype, a benchmark or a failure case. When you cannot test it, say so.
 
 ## Record
 
