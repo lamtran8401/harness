@@ -7,10 +7,10 @@ description: Drafts the types, the main flow, the entry point and the scenario n
 
 Goal: the owner decides the shape while it is still one screen of code. They read this once, together with the spec, and not again after the build.
 
-Without a `spec.md` for the task, use the skill `harness:spec` first. For a bug, the `spec.md` can be three lines: what fails, how to see it, and one criterion, what must happen.
+Without a `spec.md` for the task, use the skill `harness:spec` first. For a bug, the `spec.md` can be three lines: what fails, how to see it, and one criterion, what must happen. For a refactor, they are what is hard today, the new place, and one criterion, what stays the same. The tests that exist are then its scenarios, and the old code stays until the build.
 
 1. Read `spec.md`, `ARCHITECTURE.md`, the glossary when there is one, and the example that they name. Use the Explore agent for a wide search, but read each file that you will change yourself.
-2. Write the frame in the real files, with final names. A flow that exists stays in its file. Take each word from the glossary, else from the API or the type that you call. One thing keeps one word: when the API says `fetchInvoice`, write no `loadBill` next to it:
+2. Write the frame in the real files, with final names. A flow that exists stays in its file. Take each word from the glossary, else from the code that you call, else from `spec.md`. One thing keeps one word: when the API says `fetchInvoice`, write no `loadBill` next to it:
    - The model: a class for each entity with a rule, with its fields and the final signature of each method, as the rule `code.md` says. Put it where the repo keeps its entities, else in `<entity>.ts`. When the flows set the fields of the entities today, keep that, and ask the owner in the message whether the rules move into the model.
    - `*.types.ts`: the other types. Each state is a union, here and in the model. Each type is a thing of the business. Write no type that only carries data from one of your functions to the next, such as a list of changes: compare and write in the flow.
    - `*.flow.ts`: the main function, in 40 lines or fewer. On the frontend, write `*.screen.tsx`, as "A screen" below says. Each state has one home and no copy: the component that changes it, or its parent when the parent shows or sends the same value. A parent that needs only a fact, such as "the address is complete", gets only that fact.

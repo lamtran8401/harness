@@ -23,7 +23,7 @@ The task message names the `spec.md` and the commit of the accepted frame, one f
    - each file, function and import is in the place that the map allows
    - no new function or type does again what the repo has. Search for what it works on and returns, not for its name.
    - no line goes against an ADR
-4. **Names.** Compare each new name with `docs/glossary.md`, then `spec.md`, then the code that the change calls. The first one with a word for the thing wins. Report a name when:
+4. **Names.** Compare each new name with `docs/glossary.md`, then the code that the change calls, then `spec.md`. The first one with a word for the thing wins. Report a name when:
    - the thing has another word there, or the word means another thing there
    - the verb does not say all that happens, such as `read` for a function that also marks something as used
    Do this also when you would write the file again, because a name survives a rewrite. A new word for a new thing is no finding: when it is a word of the business, put it under "Terms". A poor name from before the change is "older", and the change does not copy it.

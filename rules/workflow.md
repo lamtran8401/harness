@@ -13,6 +13,7 @@ The owner keeps the intent and the responsibility, you do the work, the codebase
 
 - When a change adds a flow, a module or a screen, or changes what a flow does, use the skill `harness:spec`, then `harness:draft-frame`. You draft both: the owner designs nothing, and reads them once, together.
 - The frame is the types, the main flow, the scenario names, and the entry point when the change adds or changes one, such as a route. The owner owns it. You own the code below it.
+- A refactor stops at the frame too, with a `spec.md` of three lines, when it moves a rule, a step or an entity to another class or module, or splits or merges those. A rename, a moved helper or a function taken out inside one file does not.
 - Else build directly, and stop for nothing. A new field, a new case of a rule or a fix has an example in the code, so follow it. It needs no file.
 
 ## Build
