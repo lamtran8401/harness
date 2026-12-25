@@ -28,6 +28,8 @@ test('blocks a path that the workspace lists as a secret, and a file inside a li
 test('blocks a shell command that reads a key or a listed secret', () => {
   assert.match(bash('cat ~/.ssh/id_ed25519'), /secret/)
   assert.match(bash('head -3 docs/secrets/db.md'), /secret/)
+  assert.match(bash('cd docs && cat secrets/db.md'), /secret/)
+  assert.match(bash('psql "$(cat docs/secrets/db.md)"'), /secret/)
   assert.equal(bash('cat docs/adr/0001.md'), null)
 })
 
@@ -41,6 +43,8 @@ test('blocks a force push, a push to a main branch and a push of every branch, a
   assert.match(bash('git push --force origin feature/x'), /force push/)
   assert.match(bash('git push --force-with-lease'), /force push/)
   assert.match(bash('git push -f'), /force push/)
+  assert.match(bash('git push -uf origin feature/x'), /force push/)
+  assert.match(bash('git push \\\n  origin main'), /main branch/)
   assert.match(bash('git push origin develop'), /main branch/)
   assert.match(bash('git push --mirror'), /every branch/)
   assert.match(bash('bash -c "cd app && git push origin main"'), /main branch/)
@@ -231,7 +235,7 @@ test('leaves secrets out after a cd that fails, and blocks a search that starts 
     }
     assert.match(rewrite('cd nope; grep -rl token app', secrets), /--exclude='v\.txt'/)
     assert.equal(search(rewrite('cd nope; grep -rl token app', secrets)).stdout.trim(), 'app/Login.java')
-    assert.match(check('cd app && cd secrets && grep -rn token .') ?? '', /holds a secret/)
+    assert.match(check('cd app && cd secrets && grep -rn token .') ?? '', /secret/)
   })
 })
 
@@ -248,7 +252,8 @@ test('leaves out a listed name with a bracket, and each form of a Read deny rule
 test('blocks a search that reaches a deny rule that no flag can leave out', () => {
   withSecretFolder(({ toCall, add }) => {
     add('app/vault/v.txt')
-    for (const command of ['grep -rn token app', '(grep -rn token app/vault)', 'git grep -r token app']) {
+    for (const command of ['which rg', 'echo "rg"', 'command -v rg']) assert.equal(checkToolCall(toCall(command, [], ['Read(**/vault/*)'])), null, command)
+    for (const command of ['grep -rn token app', '(grep -rn token app/vault)', 'git grep -r token app', 'echo "$(grep -rn token app)"']) {
       assert.match(checkToolCall(toCall(command, [], ['Read(**/vault/*)'])) ?? '', /holds a secret/, command)
     }
   })
@@ -417,6 +422,9 @@ test('blocks a push of HEAD to a main branch, and a push whose branch it cannot 
   assert.match(pushOn('cd projects/app && git push', app), /main branch/)
   assert.match(pushOn('git push', () => ''), /cannot read the branch/)
   assert.equal(pushOn('git push origin HEAD', () => 'feature/x'), null)
+  assert.match(pushOn('git checkout main && git merge feature/x && git push', () => 'feature/x'), /main branch/)
+  assert.equal(pushOn('git checkout main && git pull && git switch feature/x && git push', () => 'main'), null)
+  assert.match(pushOn('git checkout main -- a.ts && git push', () => 'main'), /main branch/)
 })
 
 test('checks a Monitor command, a secret read inside a script, and a grep of a folder with an env file', () => {

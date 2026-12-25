@@ -14,13 +14,16 @@ import { findInlineScripts, findProgram, isInterpreter, isShell, isPlainCommand,
 export { parseGuardList } from './secret-paths.mjs'
 
 const PROTECTED_BRANCHES = ['main', 'master', 'develop']
-const AI_CREDIT = /(^|["'\n])\s*(co-authored-by:|generated with\b|🤖|https?:\/\/claude\.ai\/code)/im
+const AI_CREDIT = /(^|["'\n])\s*(co-authored-by:|generated with\b|🤖|([\w-]+:\s*)?https?:\/\/claude\.ai\/code)/im
 const SETTINGS_FILE = /\.claude\/settings(\.local)?\.json/
 const GUARD_FILE = /\.claude\/guard\.yml|plugins\/harness\/hooks(\/|$)/
 const GIT_VALUE_OPTIONS = new Set(['-C', '-c', '--git-dir', '--work-tree', '--namespace'])
 const SHELL_TOOLS = ['Bash', 'Monitor']
 const EDIT_TOOLS = ['Edit', 'Write', 'NotebookEdit']
 const SEARCH_TOOLS = /^(grep|egrep|fgrep|rg|ag|ack)$/
+// programs that take the name of a search tool as text, and do not run it
+const NAME_READERS = /^(echo|printf|which|type|man|npm|pnpm|yarn|brew|apt|apt-get)$/
+const SUBSTITUTION = /\$\(([^)]*)\)|`([^`]*)`/g
 const VALUE_OPTIONS = new Set(['-A', '-B', '-C', '-e', '-f', '-m', '-t', '-T', '-g', '-M', '-j', '-d', '--type', '--type-not', '--glob', '--iglob', '--include', '--exclude', '--exclude-dir', '--max-depth'])
 const REDIRECT = />{1,2}\s*(["']?)([^\s"';&|<>]+)\1/g
 const QUOTED = /["'`]([^"'`\n]+)["'`]/g
@@ -28,6 +31,16 @@ const QUOTED = /["'`]([^"'`\n]+)["'`]/g
 const resolveLazy = (input, ...args) => (typeof input === 'function' ? input(...args) : input)
 
 const toPathWords = (words) => words.filter((word) => !word.startsWith('-') && /[./~]|^\$/.test(word))
+
+// the segments, each with its words and the folder that it runs in, after each `cd`
+const trackFolders = (spans, { home, cwd }) => {
+  let dir = cwd
+  return spans.map((span) => {
+    const words = splitWords(span.text)
+    if (words[0] === 'cd' && words[1]) dir = expandPath(words[1], home, dir)
+    return { ...span, words, dir }
+  })
+}
 
 const findSearchedFolders = (words, home, cwd) => {
   const plain = []
@@ -58,19 +71,18 @@ const toSearchRoots = ({ secretPaths, denyRules, home, cwd, projectDir = cwd }) 
   ...parseGuardList((resolveLazy(denyRules) ?? []).flatMap(toDenyEntries), projectDir, home),
 ]
 
-// the recursive searches of the segments, each with the folders that it searches, after each `cd`
-const findSearches = (spans, { home, cwd }) => {
-  let dir = cwd
-  return spans.flatMap(({ text, end }) => {
-    const words = splitWords(text)
-    if (words[0] === 'cd' && words[1]) dir = expandPath(words[1], home, dir)
+const isNameReader = (words) => NAME_READERS.test(findProgram(words).name) || (words[0] === 'command' && /^-[vV]/.test(words[1] ?? ''))
+
+// the recursive searches of the segments, each with the folders that it searches
+const findSearches = (spans, { home, cwd }) =>
+  trackFolders(spans, { home, cwd }).flatMap(({ text, end, words, dir }) => {
+    if (isNameReader(words)) return []
     const start = words.findIndex((word) => SEARCH_TOOLS.test(basename(word.replace(/^\\/, ''))))
     if (start < 0) return []
     const search = [basename(words[start].replace(/^\\/, '')), ...words.slice(start + 1)]
     if (!isRecursiveSearch(search)) return []
     return [{ segment: text, end, words, search, program: search[0], folders: [...new Set([cwd, dir].flatMap((from) => findSearchedFolders(search, home, from)))] }]
   })
-}
 
 // why a search can read a secret; a search that the guard edits is blocked only where no flag leaves the secret out
 const findShellSearchReason = ({ segment, words, search, program, folders }, canEdit, context) => {
@@ -86,9 +98,11 @@ const findShellSearchReason = ({ segment, words, search, program, folders }, can
 }
 
 // the secrets that the segments of a shell command name or search
-const checkShellSecrets = (spans, context, canEdit) => {
+const checkShellSecrets = (outerSpans, context, canEdit) => {
   const { roots, home, cwd } = context
-  const isNamed = spans.some(({ text }) => toPathWords(splitWords(text)).some((word) => isSecretPath(expandPath(word, home, cwd), roots)))
+  const inner = outerSpans.flatMap(({ text }) => [...text.matchAll(SUBSTITUTION)].flatMap((match) => splitSegmentSpans(match[1] ?? match[2])))
+  const spans = [...outerSpans, ...inner]
+  const isNamed = trackFolders(spans, context).some(({ words, dir }) => toPathWords(words).some((word) => [cwd, dir].some((from) => isSecretPath(expandPath(word, home, from), roots))))
   if (isNamed) return 'the command names a secret file'
   return findSearches(spans, context).map((search) => findShellSearchReason(search, canEdit, context)).find(Boolean) ?? null
 }
@@ -145,7 +159,7 @@ const toTargetBranch = (refspec, current) => {
 }
 
 const checkPush = (args, readBranch) => {
-  if (args.some((arg) => arg === '-f' || arg.startsWith('--force') || arg.startsWith('+'))) return 'a force push is for the owner only'
+  if (args.some((arg) => /^-[a-zA-Z]*f/.test(arg) || arg.startsWith('--force') || arg.startsWith('+'))) return 'a force push is for the owner only'
   if (args.some((arg) => ['--mirror', '--all', '--branches', '--prune'].includes(arg))) return 'a push of every branch is for the owner only'
   const refspecs = args.filter((arg) => !arg.startsWith('-')).slice(1)
   const needsBranch = refspecs.length === 0 || refspecs.some((refspec) => /^(HEAD|@)$/.test(refspec.split(':').pop()))
@@ -155,16 +169,27 @@ const checkPush = (args, readBranch) => {
   return branches.some((branch) => PROTECTED_BRANCHES.includes(branch)) ? 'a push to a main branch is for the owner only' : null
 }
 
-// the git calls of the segments, each with the folder that it runs in, after `cd` and `git -C`, also inside `bash -c "..."`
+// the branch that a checkout or a switch goes to, or null when it changes files only
+const findNewBranch = ({ subcommand, args, dir }) => {
+  if (!['checkout', 'switch'].includes(subcommand) || args.includes('--')) return null
+  if (args.includes('-')) return ''
+  const name = args.find((arg) => !arg.startsWith('-'))
+  return !name || (subcommand === 'checkout' && !PROTECTED_BRANCHES.includes(name) && existsSync(resolve(dir, name))) ? null : name
+}
+
+// the git calls of the segments, each with the folder that it runs in, after `cd` and `git -C`, also inside `bash -c "..."`,
+// and with the branch when an earlier call of the command changes it
 const findGitCalls = (segments, { home, cwd }) => {
-  let dir = cwd
-  return segments.flatMap((segment) => {
-    const words = splitWords(segment)
-    if (words[0] === 'cd' && words[1]) dir = expandPath(words[1], home, dir)
-    const inner = findInlineScripts([segment]).filter(({ program }) => isShell(program))
+  const branches = new Map()
+  return trackFolders(segments.map((text) => ({ text })), { home, cwd }).flatMap(({ text, words, dir }) => {
+    const inner = findInlineScripts([text]).filter(({ program }) => isShell(program))
     if (inner.length > 0) return inner.flatMap(({ body }) => findGitCalls(splitSegments(body), { home, cwd: dir }))
-    const call = words[0] === 'cd' ? null : findGitCall(words)
-    return call ? [{ ...call, dir: call.dir ? expandPath(call.dir, home, dir) : dir }] : []
+    const found = words[0] === 'cd' ? null : findGitCall(words)
+    if (!found) return []
+    const call = { ...found, dir: found.dir ? expandPath(found.dir, home, dir) : dir }
+    const newBranch = findNewBranch(call)
+    if (newBranch !== null) branches.set(call.dir, newBranch)
+    return [{ ...call, branch: branches.get(call.dir) }]
   })
 }
 
@@ -172,7 +197,7 @@ const findGitCalls = (segments, { home, cwd }) => {
 const checkPushes = (shell, { currentBranch }) =>
   shell.gitCalls
     .filter(({ subcommand }) => subcommand === 'push')
-    .map(({ args, dir }) => checkPush(args, () => resolveLazy(currentBranch, dir)))
+    .map(({ args, dir, branch }) => checkPush(args, () => branch ?? resolveLazy(currentBranch, dir)))
     .find(Boolean) ?? null
 
 const isGithubMessage = (words) => {
@@ -207,8 +232,9 @@ const isScriptWriteTo = ({ program, body }, isTarget, pattern) =>
   isShell(program) ? splitSegments(splitHeredocs(body).outside).some((segment) => isWriteTo(segment, isTarget)) : isCodeWriteTo(body, pattern)
 
 const isShellWriteTo = (shell, pattern, { home, cwd }) => {
-  const isTarget = (word) => pattern.test(word) || pattern.test(expandPath(word, home, cwd))
-  return shell.segments.some((segment) => isWriteTo(segment, isTarget)) || shell.scripts.some((script) => isScriptWriteTo(script, isTarget, pattern))
+  const isTargetIn = (dir) => (word) => pattern.test(word) || pattern.test(expandPath(word, home, dir))
+  const spans = trackFolders(shell.segments.map((text) => ({ text })), { home, cwd })
+  return spans.some(({ text, dir }) => isWriteTo(text, isTargetIn(dir))) || shell.scripts.some((script) => isScriptWriteTo(script, isTargetIn(cwd), pattern))
 }
 
 const isEditOf = (call, shell, pattern) => {
@@ -221,7 +247,7 @@ const checkSettings = (call, shell) => (isEditOf(call, shell, SETTINGS_FILE) ? '
 // a shell tool call split into the segments of its command and the scripts that it feeds to interpreters;
 // a heredoc that feeds another program, such as `cat > notes.md <<EOF`, is data, and its redirect is in the segments
 const toShell = (command, place) => {
-  const { outside, scripts } = splitHeredocs(command)
+  const { outside, scripts } = splitHeredocs(command.replace(/\\\n/g, ' '))
   const segments = splitSegments(outside)
   const fed = scripts.filter((script) => isInterpreter(script.program))
   const fedSegments = fed.filter(({ program }) => isShell(program)).flatMap(({ body }) => splitSegments(body))
