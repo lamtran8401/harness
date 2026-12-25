@@ -1,6 +1,6 @@
 ---
 name: codebase-design
-description: Designs the interface of a module so that much behaviour sits behind little surface, and scans an area for weak design. Use when the owner wants to design or improve a module interface, decide where a seam goes, make code easier to test, asks "where is the design weak", or wants an architecture review of an area.
+description: Designs the interface of a module so that much behaviour sits behind little surface, or finds weak design in an area. Use when code is hard to change, to test or to call, when one change touches many files, or when several callers will share a new module. Not for the steps of one flow, which the frame shows.
 ---
 
 # Codebase design
@@ -21,11 +21,13 @@ Goal: modules whose interface is small next to what they do, so that a caller le
 
 - Name each caller and what it needs. Start from the smallest interface that serves all of them.
 - Remove the module in your head. When its logic would spread into many callers, it earns its place; when nothing would change, it only passes calls through.
-- Take dependencies as parameters, never build them inside. Return a result; never change an object of the caller.
+- Take dependencies as parameters, never build them inside. Return a result; never change an object of the caller, except through a method of its class.
 - Add a seam only where something varies. One adapter is a guess; a second one, such as a test fake, makes the seam real.
 - For an interface that matters, compare two or more shapes before you choose: `references/design-it-twice.md`.
 - For a cluster of shallow modules to merge, `references/dependencies.md` says how each kind of dependency is tested after the merge.
-- When a new deep module names a domain concept, use the glossary term (skill `domain-modeling`).
+- When a new deep module names a domain concept, use the term of `docs/glossary.md`.
+
+The result is code, not a document: the types and the signatures of the interface. The skill `harness:draft-frame` puts them in the frame.
 
 ## Scan an area
 

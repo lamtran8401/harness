@@ -1,7 +1,7 @@
 ---
 status: accepted
 date: <yyyy-mm-dd>
-item: <the id of the item, or none>
+task: <the name of the task, or none>
 ---
 # ADR <n>: <the decision, as a short sentence>
 

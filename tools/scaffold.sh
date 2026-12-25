@@ -46,9 +46,9 @@ keep_dir() { # a folder that git can track
 echo "Workspace: $ROOT$([ "$DRY" = 1 ] && echo ' (dry run)')"
 
 keep_dir projects
-keep_dir works/backlog
-keep_dir works/in-progress
-keep_dir works/done
+keep_dir tasks/backlog
+keep_dir tasks/in-progress
+keep_dir tasks/done
 keep_dir docs/references
 keep_dir docs/adr
 keep_dir .claude/rules
@@ -90,7 +90,9 @@ if [ -f "$ROOT/.gitignore" ]; then
     note "~" ".gitignore (added the projects/ lines)"; created=$((created + 1))
   fi
 else
-  printf '%s\n' "$GITIGNORE_BLOCK" | make_file .gitignore
+  make_file .gitignore <<EOF
+$GITIGNORE_BLOCK
+EOF
 fi
 
 echo "Done: $created added, $kept kept."

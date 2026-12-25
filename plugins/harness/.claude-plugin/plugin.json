@@ -1,7 +1,7 @@
 {
   "name": "harness",
-  "version": "0.8.0",
-  "description": "Guard hook, agents (verifier, researcher, docs-reviewer) and skills for AI-assisted engineering",
+  "version": "0.9.0",
+  "description": "Guard hook, skills and agents for the frame and leaf workflow",
   "author": {
     "name": "Lam"
   }

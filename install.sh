@@ -17,6 +17,8 @@ LOG="$STATE_DIR/install.log"
 MARKETPLACE=local
 PLUGIN=harness@local
 LEGACY_RULES="comments.md writing.md testing.md"
+# the first version that blocks a call when a hook times out
+CLAUDE_MINIMUM=2.1.295
 
 COMMAND=""
 FULL=0
@@ -79,11 +81,12 @@ link_points_to() { [ -L "$1" ] && [ "$(readlink "$1")" = "$2" ]; }
 
 plugin_version() { sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$HARNESS/plugins/harness/.claude-plugin/plugin.json" | head -1; }
 
-has_marketplace() { claude plugin marketplace list 2>/dev/null | grep -q "❯ $1\$"; }
+# the list marks each entry with ❯, or with > in a terminal that has no such sign
+has_marketplace() { claude plugin marketplace list 2>/dev/null | grep -qE "(❯|>) $1\$"; }
 
-marketplace_is_here() { claude plugin marketplace list 2>/dev/null | grep -A1 "❯ $1\$" | grep -q "$HARNESS"; }
+marketplace_is_here() { claude plugin marketplace list 2>/dev/null | grep -EA1 "(❯|>) $1\$" | grep -qF "($HARNESS)"; }
 
-has_plugin() { claude plugin list 2>/dev/null | grep -q "❯ $1\$"; }
+has_plugin() { claude plugin list 2>/dev/null | grep -qE "(❯|>) $1\$"; }
 
 install_jq() {
   case "$(uname -s)-$(uname -m)" in
@@ -99,11 +102,24 @@ install_jq() {
 
 # ---------- install ----------
 
+version_is_at_least() { # version_is_at_least <version> <minimum>
+  awk -v have="$1" -v need="$2" 'BEGIN { split(have, h, "."); split(need, n, "."); for (i = 1; i <= 3; i++) if (h[i] + 0 != n[i] + 0) exit (h[i] + 0 < n[i] + 0); exit 0 }'
+}
+
+# a warning and not a stop, because each other part of the harness works on an older version
+check_claude_version() {
+  version=$(claude --version 2>/dev/null | sed -n 's/^\([0-9][0-9.]*\).*/\1/p' | head -1)
+  if [ -z "$version" ]; then warn "cannot read the version of claude; the harness needs $CLAUDE_MINIMUM or later"
+  elif version_is_at_least "$version" "$CLAUDE_MINIMUM"; then ok "claude $version"
+  else warn "claude $version is older than $CLAUDE_MINIMUM: a guard that hangs lets the call through. Run: claude update"; fi
+}
+
 preflight() {
   head_ "Check the tools"
   command -v claude >/dev/null 2>&1 && ok "claude: $(command -v claude)" || { bad "claude is not in PATH; install Claude Code first"; return 1; }
+  check_claude_version
   if ! BUN=$(find_bun); then bad "bun not found (checked PATH, ~/.bun, /usr/local/bin, /opt/homebrew/bin, /usr/bin); the guard and the tools run on bun, and the guard blocks each tool call without it. Install it from https://bun.sh"; return 1; fi
-  if "$BUN" -e 'process.exit(globalThis.Bun?.YAML ? 0 : 1)' 2>/dev/null; then ok "bun: $BUN"; else bad "bun at $BUN has no Bun.YAML; the guard needs bun 1.5 or later. Run: bun upgrade"; return 1; fi
+  if "$BUN" -e 'process.exit(globalThis.Bun?.YAML ? 0 : 1)' 2>/dev/null; then ok "bun: $BUN"; else bad "bun at $BUN has no Bun.YAML; the guard needs bun 1.2.21 or later. Run: bun upgrade"; return 1; fi
   command -v git >/dev/null 2>&1 && ok "git" || warn "git not found; update needs it"
   command -v perl >/dev/null 2>&1 && ok "perl" || warn "perl not found; the status line needs it to measure its width"
   if command -v jq >/dev/null 2>&1; then ok "jq"
@@ -161,9 +177,9 @@ install_links() {
   backup_old_rules
   links_failed=0
   make_link "$RULES_LINK" "$HARNESS/rules" "rules" || links_failed=1
-  # the rules, agents and skills name this fixed path, so the folder can sit anywhere
+  # the user settings name this fixed path for the status line, so the folder can sit anywhere
   make_link "$ALIAS_LINK" "$HARNESS" "path" || links_failed=1
-  # the writing rule and the agents run `ste-check <file>`, so the command must not depend on where the folder sits
+  # the rule `writing` runs `ste-check <file>`, so the command must not depend on where the folder sits
   run mkdir -p "$HOME/.local/bin"
   make_link "$COMMAND_LINK" "$HARNESS/tools/ste-check/ste-check.sh" "command" || links_failed=1
   case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) warn "~/.local/bin is not in PATH; add it so that ste-check runs" ;; esac
@@ -208,7 +224,8 @@ do_update() {
   head_ "Update"
   if command -v git >/dev/null 2>&1 && [ -d "$HARNESS/.git" ]; then
     if [ -n "$(git -C "$HARNESS" status --porcelain 2>/dev/null)" ]; then warn "the folder has local changes; skipped git pull"
-    elif ask "Run git pull --ff-only in $HARNESS?"; then run git -C "$HARNESS" pull --ff-only && log "git pull"
+    elif ask "Run git pull --ff-only in $HARNESS?"; then
+      if run git -C "$HARNESS" pull --ff-only; then log "git pull"; else bad "git pull failed; nothing was installed"; return 1; fi
     fi
   else warn "not a git folder; skipped git pull"; fi
   do_install
@@ -240,6 +257,7 @@ do_status() {
   head_ "Status of the harness at $HARNESS"
   CHECK_FAILS=0
   check "claude in PATH" command -v claude
+  command -v claude >/dev/null 2>&1 && check_claude_version
   BUN=$(find_bun) || BUN=""
   check "bun found for the guard (${BUN:-none})" test -n "$BUN"
   check "jq in PATH (status line)" command -v jq
@@ -273,7 +291,7 @@ do_clean() {
   say "  Removes: the plugin, the marketplace, the rules link, the path link and the ste-check command."
   [ "$FULL" = 1 ] && say "  Also: reverts the general settings that the install added, restores the old rules, removes the state (the log stays)."
   [ "$FULL" = 1 ] || say "  Keeps: your settings, the backups and the state. Run clean --full to remove those too."
-  say "  Never touches: the settings files of your workspaces."
+  say "  Never touches: your CLAUDE.md files and the settings files of your workspaces."
   ask "Continue?" || { warn "cancelled"; return 1; }
   has_plugin "$PLUGIN" && run claude plugin uninstall "$PLUGIN" --scope user && ok "removed $PLUGIN" && log "removed $PLUGIN"
   marketplace_is_here "$MARKETPLACE" && run claude plugin marketplace remove "$MARKETPLACE" && ok "removed marketplace '$MARKETPLACE'" && log "removed marketplace $MARKETPLACE"
@@ -282,11 +300,13 @@ do_clean() {
     if link_points_to "$path" "$target"; then run rm "$path" && ok "removed link $path" && log "removed link $path"
     elif [ -e "$path" ] || [ -L "$path" ]; then warn "kept $path: it does not point to this folder"; fi
   done
+  revert_failed=0
   if [ "$FULL" = 1 ]; then
-    if [ -z "$BUN" ]; then warn "bun not found; settings not reverted"
+    if [ -z "$BUN" ]; then warn "bun not found; settings not reverted"; revert_failed=1
     elif [ "$DRY" = 1 ]; then "$BUN" "$HARNESS/config/settings/merge-settings.mjs" --revert --dry-run
-    else "$BUN" "$HARNESS/config/settings/merge-settings.mjs" --revert && log "reverted settings"; fi
+    else "$BUN" "$HARNESS/config/settings/merge-settings.mjs" --revert && log "reverted settings" || revert_failed=1; fi
     restore_old_rules
+    if [ "$revert_failed" = 1 ]; then bad "settings not reverted; the state stays, so repair the settings file and run clean --full again"; return 1; fi
     if [ "$DRY" != 1 ] && [ -d "$STATE_DIR" ]; then
       rm -f "$STATE" "$STATE_DIR/settings-added.json"
       ok "removed the state (the log stays at $LOG)"
@@ -344,7 +364,7 @@ menu() {
     say "  5) Clean full: also revert settings and restore old rules"
     say "  6) Reinstall: clean, then install"
     say "  7) Dry run of install (change nothing)"
-    say "  8) Scaffold a workspace: the works/ and docs/ folders, guard.yml and the settings file"
+    say "  8) Scaffold a workspace: the tasks/ and docs/ folders, guard.yml and the settings file"
     say "  q) Quit"
     printf '\n  Choose: '
     read -r choice || return 0

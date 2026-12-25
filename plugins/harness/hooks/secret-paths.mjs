@@ -27,31 +27,36 @@ export const isSecretPath = (path, roots) => isEnvFile(basename(path)) || SECRET
 export const hasListedSecret = (folder, roots) =>
   roots.some((root) => typeof root === 'string' && root.includes('/') && root.startsWith(`${folder.replace(/\/$/, '')}/`))
 
-const hasFileWhere = (folder, matches, depth = 4) => {
-  if (depth < 0 || !existsSync(folder)) return false
+// isDeep looks in each folder; without it, the walk stops after 4 folders and skips build output
+const findFile = (folder, matches, isDeep, depth = 4) => {
+  if ((!isDeep && depth < 0) || !existsSync(folder)) return undefined
   try {
-    return readdirSync(folder, { withFileTypes: true }).some((entry) =>
-      entry.isDirectory() ? !SKIPPED_FOLDERS.has(entry.name) && hasFileWhere(join(folder, entry.name), matches, depth - 1) : matches(join(folder, entry.name), entry.name),
-    )
+    for (const entry of readdirSync(folder, { withFileTypes: true })) {
+      const path = join(folder, entry.name)
+      if (!entry.isDirectory()) {
+        if (matches(path, entry.name)) return path
+        continue
+      }
+      const found = !isDeep && SKIPPED_FOLDERS.has(entry.name) ? undefined : findFile(path, matches, isDeep, depth - 1)
+      if (found) return found
+    }
   } catch {
-    return false
+    return undefined
   }
+  return undefined
 }
 
-export const hasEnvFile = (folder) => hasFileWhere(folder, (_path, name) => isEnvFile(name))
-
-// a pattern can match a file below the folder, so look at the files that the folder holds
-export const hasPatternSecret = (folder, roots) => {
+// the first secret file below the folder that a search reads: a file of a pattern, or an env file
+export const findReadSecret = (folder, roots, { readsEnv, isSkipped, isDeep }) => {
   const patterns = roots.filter((root) => root instanceof RegExp)
-  return patterns.length > 0 && hasFileWhere(folder, (path) => patterns.some((pattern) => pattern.test(path)))
+  if (!readsEnv && patterns.length === 0) return undefined
+  return findFile(folder, (path, name) => !isSkipped(name) && ((readsEnv && isEnvFile(name)) || patterns.some((pattern) => pattern.test(path))), isDeep)
 }
-
-export const holdsSecret = (folder, roots) => hasListedSecret(folder, roots) || hasPatternSecret(folder, roots) || hasEnvFile(folder)
 
 const escapeRegExp = (text) => text.replace(/[.+^${}()|[\]\\]/g, '\\$&')
 
 // * matches inside one folder name, ** matches across folders, ? matches one character
-const toGlobSource = (glob) => {
+export const toGlobSource = (glob) => {
   let source = ''
   for (let index = 0; index < glob.length; index += 1) {
     if (glob.startsWith('**/', index)) {
@@ -71,9 +76,22 @@ const toGlobSource = (glob) => {
 // workspace root or from ~/, and *, ** and ? are globs. Each entry also covers what lies below it.
 const toRoot = (entry, projectDir, home) => {
   const bare = entry.replace(/\/+$/, '')
-  if (!bare.includes('/')) return new RegExp(`(?:^|/)${toGlobSource(bare)}(?:/.*)?$`)
+  if (!bare.includes('/')) return toPatternRoot(`(?:^|/)${toGlobSource(bare)}(?:/.*)?$`, bare, null)
   const path = expandPath(bare, home, projectDir)
-  return /[*?]/.test(bare) ? new RegExp(`^${toGlobSource(path)}(?:/.*)?$`) : `${path}/`
+  if (!/[*?]/.test(bare)) return `${path}/`
+  // a pattern from ~/ or / reaches only the folders above its first glob
+  const anchor = /^[~/]/.test(bare) ? path.split(/\/[^/]*[*?]/)[0] : null
+  return toPatternRoot(`^${toGlobSource(path)}(?:/.*)?$`, bare, anchor)
+}
+
+const toPatternRoot = (source, entry, anchor) => Object.assign(new RegExp(source), { secretName: toSecretName(entry), anchor })
+
+// the file or folder name by which a search can leave an entry out; null when only "any name" remains
+export const toSecretName = (path) => {
+  const segments = path.split('/').filter(Boolean)
+  while (segments.at(-1) === '**') segments.pop()
+  const name = segments.at(-1)
+  return name && !/^(\*|\.|~)$/.test(name) ? name : null
 }
 
 // guard.yml is a list of entries; an empty file or a file of comments blocks nothing more
@@ -91,7 +109,7 @@ export const readGuardList = (projectDir, home) => {
   const file = join(projectDir, '.claude', 'guard.yml')
   if (!existsSync(file)) return []
   const yaml = globalThis.Bun?.YAML
-  if (!yaml) throw new Error('.claude/guard.yml needs bun 1.5 or later (Bun.YAML) to read it')
+  if (!yaml) throw new Error('.claude/guard.yml needs bun 1.2.21 or later (Bun.YAML) to read it')
   let list
   try {
     list = yaml.parse(readFileSync(file, 'utf8'))

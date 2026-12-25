@@ -4,14 +4,15 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
-import { checkToolCall, parseGuardList } from './guard.mjs'
+import { checkToolCall, findQuestion, parseGuardList, rewriteToolCall } from './guard.mjs'
 
 const home = '/home/owner'
 const cwd = '/work/space'
 const secretPaths = ['/work/space/docs/secrets/', '/work/space/cloud-key.json', '/home/owner/.config/tool/', 'service-account.json']
 
-const check = (toolName, toolInput, lastUserText = '') => checkToolCall({ toolName, toolInput, lastUserText, secretPaths, home, cwd, currentBranch: 'feature/x' })
+const check = (toolName, toolInput) => checkToolCall({ toolName, toolInput, secretPaths, home, cwd, currentBranch: 'feature/x' })
 const bash = (command) => check('Bash', { command })
+const ask = (toolName, toolInput) => findQuestion({ toolName, toolInput, home, cwd })
 
 test('blocks reading an env file and allows its example', () => {
   assert.match(check('Read', { file_path: '/work/space/app/.env.local' }), /secret/)
@@ -27,29 +28,31 @@ test('blocks a path that the workspace lists as a secret, and a file inside a li
 test('blocks a shell command that reads a key or a listed secret', () => {
   assert.match(bash('cat ~/.ssh/id_ed25519'), /secret/)
   assert.match(bash('head -3 docs/secrets/db.md'), /secret/)
+  assert.match(bash('cd docs && cat secrets/db.md'), /secret/)
+  assert.match(bash('psql "$(cat docs/secrets/db.md)"'), /secret/)
   assert.equal(bash('cat docs/adr/0001.md'), null)
 })
 
-test('blocks a recursive search of a folder that holds a secret, and allows one of another folder', () => {
-  assert.match(bash('grep -rn token docs'), /holds a secret/)
+test('blocks a Grep of a folder that holds a secret, and allows a search of another folder', () => {
   assert.match(check('Grep', { pattern: 'token', path: '/work/space' }), /holds a secret/)
   assert.equal(bash('grep -rn token src'), null)
   assert.equal(check('Grep', { pattern: 'token', path: '/work/space/src' }), null)
 })
 
-test('blocks a force push, a push to a main branch, a hard reset, a clean and a forced branch delete', () => {
+test('blocks a force push, a push to a main branch and a push of every branch, also inside a shell string', () => {
   assert.match(bash('git push --force origin feature/x'), /force push/)
   assert.match(bash('git push --force-with-lease'), /force push/)
   assert.match(bash('git push -f'), /force push/)
+  assert.match(bash('git push -uf origin feature/x'), /force push/)
+  assert.match(bash('git push \\\n  origin main'), /main branch/)
   assert.match(bash('git push origin develop'), /main branch/)
-  assert.match(bash('git reset --hard origin/develop'), /hard reset/)
-  assert.match(bash('git clean -fd'), /clean/)
-  assert.match(bash('git branch -D feature/x'), /branch delete/)
+  assert.match(bash('git push --mirror'), /every branch/)
+  assert.match(bash('bash -c "cd app && git push origin main"'), /main branch/)
 })
 
-test('allows a normal push of a feature branch and a soft reset', () => {
+test('allows a normal push of a feature branch, and leaves a local git command to the permission mode', () => {
   assert.equal(bash('git push -u origin feature/PROJ-1-export'), null)
-  assert.equal(bash('git reset --soft HEAD~1'), null)
+  assert.equal(bash('git restore src/refund.ts'), null)
 })
 
 test('blocks a commit or a pull request that credits an AI tool, and allows a plain one', () => {
@@ -65,39 +68,242 @@ test('blocks an edit of the Claude settings, and allows a read of them', () => {
   assert.equal(bash('cat .claude/settings.json'), null)
 })
 
-test('blocks the yolo skill unless the last owner message holds the word yolo', () => {
-  assert.match(check('Skill', { skill: 'harness:yolo' }, 'implement the rest'), /yolo/)
-  assert.equal(check('Skill', { skill: 'harness:yolo' }, 'yolo the rest of the plan'), null)
-  assert.equal(check('Skill', { skill: 'harness:build' }, 'implement the rest'), null)
-})
-
 test('exits 2 with the reason for a blocked call, and 0 for an allowed one', () => {
   const run = (input) =>
     spawnSync(process.execPath, [join(import.meta.dirname, 'guard.mjs')], { input: JSON.stringify(input), encoding: 'utf8' })
-  const blocked = run({ tool_name: 'Bash', tool_input: { command: 'git reset --hard' }, cwd })
+  const blocked = run({ tool_name: 'Bash', tool_input: { command: 'git push --force' }, cwd })
   assert.equal(blocked.status, 2)
-  assert.match(blocked.stderr, /hard reset/)
+  assert.match(blocked.stderr, /force push/)
   const allowed = run({ tool_name: 'Bash', tool_input: { command: 'git status' }, cwd })
   assert.equal(allowed.status, 0)
 })
 
-test('blocks a recursive grep of a folder that holds an env file', () => {
+const SECRET_FILES = ['.env', '.npmrc', 'server.pem', "it's.key", 'private.txt', 'secrets/db.txt', 'dist/.env', 'a/b/c/d/e/f/.env']
+
+const withSecretFolder = (run) => {
   const dir = mkdtempSync(join(tmpdir(), 'guard-'))
-  mkdirSync(join(dir, 'app'))
-  writeFileSync(join(dir, 'app', '.env'), 'X=1')
-  mkdirSync(join(dir, 'src'))
-  const grep = (command) => checkToolCall({ toolName: 'Bash', toolInput: { command }, lastUserText: '', secretPaths: [], home, cwd: dir, currentBranch: 'feature/x' })
-  assert.match(grep('grep -rn token .'), /holds a secret/)
-  assert.equal(grep('grep -rn token src'), null)
+  for (const file of [...SECRET_FILES, 'Login.java']) {
+    mkdirSync(join(dir, 'app', file, '..'), { recursive: true })
+    writeFileSync(join(dir, 'app', file), 'token')
+  }
+  const secrets = parseGuardList(['*.pem', '*.key', 'secrets'], dir, home)
+  const toCall = (command, secretPaths = secrets, denyRules = ['Read(**/private.txt)', 'Read(~/.config/twg/**)']) => ({
+    toolName: 'Bash',
+    toolInput: { command },
+   
+    secretPaths,
+    denyRules,
+    home,
+    cwd: dir,
+    currentBranch: 'x',
+  })
+  run({
+    dir,
+    toCall,
+    add: (file) => {
+      mkdirSync(join(dir, file, '..'), { recursive: true })
+      writeFileSync(join(dir, file), 'token')
+    },
+    check: (command, secretPaths) => checkToolCall(toCall(command, secretPaths)),
+    rewrite: (command, secretPaths) => rewriteToolCall(toCall(command, secretPaths))?.toolInput.command ?? null,
+    search: (command) => spawnSync('sh', ['-c', command], { cwd: dir, encoding: 'utf8' }),
+  })
   rmSync(dir, { recursive: true })
+}
+
+test('a recursive grep runs with each secret left out, in every shape that the guard edits', () => {
+  withSecretFolder(({ check, rewrite, search }) => {
+    const commands = [
+      'grep -rl token app',
+      "grep -rl token app --include='.env*' --include='*.java' --include='*.pem'",
+      'grep -rl token app 2>/dev/null',
+      'grep -rl token app 2>&1 | sort',
+      'cd app && grep -rl token .',
+      'grep -rl token app # every file',
+      '/usr/bin/grep -rl token app',
+      'fgrep -rl token app',
+    ]
+    for (const command of commands) {
+      assert.equal(check(command), null, command)
+      const run = search(rewrite(command))
+      assert.match(run.stdout.trim(), /^(\.\/|app\/)Login\.java$/, `${command}: ${run.stdout}${run.stderr}`)
+    }
+  })
 })
 
-test('blocks an edit of the guard or of the secret list unless the owner says guard', () => {
-  assert.match(check('Write', { file_path: '/work/space/.claude/guard.yml' }, 'add a secret'), /guard/)
-  assert.match(bash('bun - <<EOF\nrequire("fs").writeFileSync(".claude/guard.yml", "")\nEOF'), /guard/)
-  assert.equal(bash('node <<EOF\nconsole.log(require("fs").readFileSync("plugins/harness/hooks/guard.mjs", "utf8").length)\nEOF'), null)
-  assert.match(check('Write', { file_path: '/h/harness/plugins/harness/hooks/guard.mjs' }, 'tidy up'), /guard/)
-  assert.equal(check('Edit', { file_path: '/h/harness/plugins/harness/hooks/guard.mjs' }, 'fix the guard false block'), null)
+test('an rg search gets a negated glob for each secret after its own globs', () => {
+  withSecretFolder(({ rewrite }) => {
+    assert.match(rewrite("rg --hidden token -g '.env*' app"), /-g '\.env\*' app .*-g '!\.env\*' .*-g '!\.npmrc'/)
+    assert.match(rewrite('rg -. token | head -5'), /-g '!\*\.pem'.* \| head -5$/)
+  })
+})
+
+test('a search of the home folder leaves out the key folders, and a search inside one is blocked', () => {
+  withSecretFolder(({ check, rewrite }) => {
+    assert.match(rewrite('grep -rn token /home'), /--exclude-dir='\.ssh'.*--exclude-dir='twg'/)
+    assert.doesNotMatch(rewrite('grep -rn token app'), /twg|\.ssh/)
+    assert.match(check('grep -rn token /home/owner/.config/twg'), /holds a secret/)
+  })
+})
+
+test('leaves alone a command that runs no recursive search', () => {
+  withSecretFolder(({ rewrite }) => {
+    for (const command of ['cat app/Login.java', 'grep token app/Login.java', 'echo grep -r token', 'command -v rg', "git commit -m 'grep -r'"]) {
+      assert.equal(rewrite(command), null, command)
+    }
+  })
+})
+
+test('blocks a search of a secret folder that the guard cannot edit', () => {
+  withSecretFolder(({ check, rewrite }) => {
+    const blocked = [
+      '(grep -rn token app)',
+      'grep -rn token -- app',
+      "rg --hidden token --iglob '.ENV' app",
+      "grep -rn token app >out.txt --include='.env'",
+      "bash -c 'grep -rn token app'",
+      "bash <<'EOF'\ngrep -rn token app\nEOF",
+      'git grep -r token app',
+      'ag token app',
+    ]
+    for (const command of blocked) {
+      assert.match(check(command) ?? '', /holds a secret/, command)
+      assert.equal(rewrite(command), null, command)
+    }
+  })
+})
+
+test('blocks a search that reaches a pattern whose name the guard cannot leave out', () => {
+  withSecretFolder(({ check, dir }) => {
+    assert.match(check('grep -rn token app', parseGuardList(['app/secrets/*'], dir, home)) ?? '', /holds a secret/)
+  })
+})
+
+test('does not edit a command with an escape or a subshell, and blocks its search', () => {
+  withSecretFolder(({ check, rewrite }) => {
+    assert.equal(rewrite('grep -rn token\\> app/Login.java'), null)
+    const blocked = [
+      'grep -rn token\\> app',
+      "grep -rn -e token -e it\\'s app || true",
+      "grep -rn token app \\' ; true",
+      "grep -rn $'a\\'b' app | head",
+      'grep -rn "a\\"b" app | head',
+      '\\grep -rn token app',
+      'cd nope; (grep -rn token app)',
+      '(cd nope); grep -rn token app',
+      'cd nope; git grep -r token app',
+    ]
+    for (const command of blocked) {
+      assert.match(check(command) ?? '', /holds a secret/, command)
+      assert.equal(rewrite(command), null, command)
+    }
+    assert.match(rewrite('grep -rn "a\\.b$" app'), /--exclude=/)
+  })
+})
+
+test('reads a quote in a comment as part of the comment', () => {
+  withSecretFolder(({ check, rewrite }) => {
+    assert.equal(rewrite("# don't\ngrep -rn token\\> app/Login.java # it's"), null)
+    for (const command of ["# don't\ngrep -rn -e token -e it\\'s app || true", "# don't\ncd nope; (grep -rn token app); true # it's"]) {
+      assert.match(check(command) ?? '', /holds a secret/, command)
+      assert.equal(rewrite(command), null, command)
+    }
+    assert.match(rewrite("# it's all (old) files\ngrep -rn token app"), /--exclude=/)
+  })
+})
+
+test('finds a deny rule with no name at any depth, and covers a class, a brace and a whole project', () => {
+  withSecretFolder(({ toCall, add, search, dir }) => {
+    add('app/b/c/d/e/f/dist/vault/v.txt')
+    assert.match(checkToolCall(toCall('grep -rn token app/b', [], ['Read(**/vault/*)'])) ?? '', /holds a secret/)
+    add('other/key1.txt')
+    add('other/{id}.cert')
+    add('other/ok.txt')
+    const listed = parseGuardList(['{id}.cert'], dir, home)
+    const edit = rewriteToolCall(toCall('grep -rl token other', listed, ['Read(**/key[0-9].txt)']))
+    assert.equal(search(edit.toolInput.command).stdout.trim(), 'other/ok.txt')
+    assert.match(checkToolCall(toCall('grep -rn token other', [], ['Read(/**)'])) ?? '', /holds a secret/)
+  })
+})
+
+test('leaves secrets out after a cd that fails, and blocks a search that starts in a secret folder', () => {
+  withSecretFolder(({ check, rewrite, search, add, dir }) => {
+    add('app/vault/v.txt')
+    const secrets = parseGuardList(['*.pem', '*.key', 'secrets', 'app/vault/v.txt'], dir, home)
+    for (const command of ['cd nope; grep -rl token app', 'grep --directories=recurse -l token app']) {
+      assert.equal(check(command, secrets), null, command)
+    }
+    assert.match(rewrite('cd nope; grep -rl token app', secrets), /--exclude='v\.txt'/)
+    assert.equal(search(rewrite('cd nope; grep -rl token app', secrets)).stdout.trim(), 'app/Login.java')
+    assert.match(check('cd app && cd secrets && grep -rn token .') ?? '', /secret/)
+  })
+})
+
+test('leaves out a listed name with a bracket, and each form of a Read deny rule', () => {
+  withSecretFolder(({ toCall, search, add }) => {
+    add('app/key[1].txt')
+    add('app/cert.p12')
+    const listed = parseGuardList(['*.pem', '*.key', 'secrets', 'key[1].txt'], '/', home)
+    const call = toCall('grep -rl token app', listed, ['Read(**/private.txt)', 'Read(**/*.{crt,p12})'])
+    assert.equal(search(rewriteToolCall(call).toolInput.command).stdout.trim(), 'app/Login.java')
+  })
+})
+
+test('blocks a search that reaches a deny rule that no flag can leave out', () => {
+  withSecretFolder(({ toCall, add }) => {
+    add('app/vault/v.txt')
+    for (const command of ['which rg', 'echo "rg"', 'command -v rg']) assert.equal(checkToolCall(toCall(command, [], ['Read(**/vault/*)'])), null, command)
+    for (const command of ['grep -rn token app', '(grep -rn token app/vault)', 'git grep -r token app', 'echo "$(grep -rn token app)"']) {
+      assert.match(checkToolCall(toCall(command, [], ['Read(**/vault/*)'])) ?? '', /holds a secret/, command)
+    }
+  })
+})
+
+test('the hook answers a recursive grep with the edited command and no permission decision', () => {
+  const run = spawnSync(process.execPath, [join(import.meta.dirname, 'guard.mjs')], {
+    input: JSON.stringify({ tool_name: 'Bash', tool_input: { command: 'grep -rn token src', timeout: 5 }, cwd }),
+    encoding: 'utf8',
+    env: { HOME: '/nonexistent', PATH: process.env.PATH },
+  })
+  assert.equal(run.status, 0)
+  const { hookSpecificOutput } = JSON.parse(run.stdout)
+  assert.equal(hookSpecificOutput.permissionDecision, undefined)
+  assert.equal(hookSpecificOutput.updatedInput.timeout, 5)
+  assert.match(hookSpecificOutput.updatedInput.command, /^grep -rn token src --exclude='\.env\*'/)
+  assert.match(hookSpecificOutput.additionalContext, /left secret files out/)
+})
+
+const grepTool = (glob) => {
+  const dir = mkdtempSync(join(tmpdir(), 'guard-'))
+  writeFileSync(join(dir, '.env'), 'token')
+  const reason = checkToolCall({ toolName: 'Grep', toolInput: { pattern: 'token', glob }, secretPaths: [], home, cwd: dir, currentBranch: 'x' })
+  rmSync(dir, { recursive: true })
+  return reason
+}
+
+test('a Grep passes when its glob skips the secret file, and else names the glob that does', () => {
+  for (const glob of ['*.java', '!.env*']) assert.equal(grepTool(glob), null, glob)
+  for (const glob of ['.env*', '*.{java,env}', '*.java .env']) assert.match(grepTool(glob), /holds a secret/, glob)
+  assert.match(grepTool(undefined), /\.env.*glob "!\.env\*"/)
+})
+
+test('asks before an edit of the guard or of the secret list, and not before a read', () => {
+  assert.match(ask('Write', { file_path: '/work/space/.claude/guard.yml' }), /guard/)
+  assert.match(ask('Edit', { file_path: '/h/harness/plugins/harness/hooks/guard.mjs' }), /guard/)
+  assert.match(ask('Bash', { command: 'bun - <<EOF\nrequire("fs").writeFileSync(".claude/guard.yml", "")\nEOF' }), /guard/)
+  assert.equal(ask('Bash', { command: 'node <<EOF\nconsole.log(require("fs").readFileSync("plugins/harness/hooks/guard.mjs", "utf8").length)\nEOF' }), null)
+  assert.equal(ask('Read', { file_path: '/h/harness/plugins/harness/hooks/guard.mjs' }), null)
+})
+
+test('the hook answers with a question, and keeps secrets out of a search in the same command', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'guard-'))
+  const run = (tool_name, tool_input) => spawnSync(process.execPath, [join(import.meta.dirname, 'guard.mjs')], { input: JSON.stringify({ tool_name, tool_input, cwd: dir }), encoding: 'utf8' })
+  const edit = run('Edit', { file_path: join(dir, '.claude', 'guard.yml') })
+  assert.equal(edit.status, 0)
+  assert.equal(JSON.parse(edit.stdout).hookSpecificOutput.permissionDecision, 'ask')
+  const both = JSON.parse(run('Bash', { command: 'grep -rn token . ; rm .claude/guard.yml' }).stdout).hookSpecificOutput
+  assert.equal(both.permissionDecision, 'ask')
+  assert.match(both.updatedInput.command, /--exclude='\.env\*'/)
 })
 
 test('allows git commands that only name a protected word in a branch name or a message', () => {
@@ -114,14 +320,18 @@ test('blocks the call when the guard itself fails', () => {
 })
 
 test('the wrapper blocks the call when it finds no bun', () => {
-  const run = spawnSync('/bin/sh', [join(import.meta.dirname, 'run-guard.sh')], { input: '{}', encoding: 'utf8', env: { HOME: '/nonexistent', PATH: '/nonexistent' } })
+  // a stub of find-runtime.sh, because the real one also looks in fixed folders that can hold bun on this machine
+  const dir = mkdtempSync(join(tmpdir(), 'guard-'))
+  writeFileSync(join(dir, 'run-guard.sh'), readFileSync(join(import.meta.dirname, 'run-guard.sh')))
+  writeFileSync(join(dir, 'find-runtime.sh'), 'find_bun() { return 1; }\n')
+  const run = spawnSync('/bin/sh', [join(dir, 'run-guard.sh')], { input: '{}', encoding: 'utf8' })
   assert.equal(run.status, 2)
   assert.match(run.stderr, /needs bun/)
 })
 
 const hasBun = spawnSync('sh', ['-c', `. '${join(import.meta.dirname, 'find-runtime.sh')}' && find_bun`]).status === 0
 
-const readWith = (secretPaths, file_path) => checkToolCall({ toolName: 'Read', toolInput: { file_path }, lastUserText: '', secretPaths, home, cwd, currentBranch: 'x' })
+const readWith = (secretPaths, file_path) => checkToolCall({ toolName: 'Read', toolInput: { file_path }, secretPaths, home, cwd, currentBranch: 'x' })
 
 test('blocks each entry of guard.yml as .gitignore does, with what lies below it', () => {
   const list = parseGuardList(['config/prod', 'secrets', '*.pem', 'certs/**/*.key', '~/.config/tool/'], cwd, home)
@@ -165,7 +375,7 @@ test('the wrapper blocks the call when the guard crashes, not only when it says 
   rmSync(dir, { recursive: true })
 })
 
-test('blocks each shape of an edit of a guard file without the word guard, and allows a read or a copy out', () => {
+test('asks before each shape of an edit of a guard file, and not before a read or a copy out', () => {
   const edits = [
     'echo x > plugins/harness/hooks/guard.mjs && echo done',
     "printf -- '- x\\n' >> .claude/guard.yml; echo ok",
@@ -187,7 +397,7 @@ test('blocks each shape of an edit of a guard file without the word guard, and a
     "bash -lc 'rm .claude/guard.yml'",
     "python3 - <<'PY'\np = '.claude/guard.yml'\nwith open(p, 'w') as f:\n    f.write('')\nPY",
   ]
-  for (const command of edits) assert.match(check('Bash', { command }, 'tidy up'), /guard/, command)
+  for (const command of edits) assert.match(ask('Bash', { command }) ?? '', /guard/, command)
   const allowed = [
     'cat plugins/harness/hooks/guard.mjs',
     'cp plugins/harness/hooks/guard.mjs /tmp/guard.copy',
@@ -196,19 +406,25 @@ test('blocks each shape of an edit of a guard file without the word guard, and a
     "cat <<'MD-EOF' > x.md\nhi; rm .claude/guard.yml\nMD-EOF",
     "node -e \"process.stdout.write(require('fs').readFileSync('plugins/harness/hooks/guard.mjs', 'utf8'))\"",
     'git commit -m "fix #12: ignore the comment sign"',
-    "python3 - <<'PY'\nnote = 'the guard reads .claude/guard.yml'\nopen('works/x/progress.md', 'w').write(note)\nPY",
+    "python3 - <<'PY'\nnote = 'the guard reads .claude/guard.yml'\nopen('tasks/in-progress/x/spec.md', 'w').write(note)\nPY",
   ]
-  for (const command of allowed) assert.equal(check('Bash', { command }, 'tidy up'), null, command)
+  for (const command of allowed) {
+    assert.equal(ask('Bash', { command }), null, command)
+    assert.equal(bash(command), null, command)
+  }
 })
 
 test('blocks a push of HEAD to a main branch, and a push whose branch it cannot read', () => {
-  const pushOn = (command, branchOf) => checkToolCall({ toolName: 'Bash', toolInput: { command }, lastUserText: '', secretPaths, home, cwd, currentBranch: branchOf })
+  const pushOn = (command, branchOf) => checkToolCall({ toolName: 'Bash', toolInput: { command }, secretPaths, home, cwd, currentBranch: branchOf })
   const app = (dir) => (dir === '/work/space/projects/app' ? 'main' : '')
   assert.match(pushOn('git push origin HEAD', () => 'main'), /main branch/)
   assert.match(pushOn('git -C projects/app push', app), /main branch/)
   assert.match(pushOn('cd projects/app && git push', app), /main branch/)
   assert.match(pushOn('git push', () => ''), /cannot read the branch/)
   assert.equal(pushOn('git push origin HEAD', () => 'feature/x'), null)
+  assert.match(pushOn('git checkout main && git merge feature/x && git push', () => 'feature/x'), /main branch/)
+  assert.equal(pushOn('git checkout main && git pull && git switch feature/x && git push', () => 'main'), null)
+  assert.match(pushOn('git checkout main -- a.ts && git push', () => 'main'), /main branch/)
 })
 
 test('checks a Monitor command, a secret read inside a script, and a grep of a folder with an env file', () => {
@@ -218,13 +434,12 @@ test('checks a Monitor command, a secret read inside a script, and a grep of a f
   const dir = mkdtempSync(join(tmpdir(), 'guard-'))
   mkdirSync(join(dir, 'app'))
   writeFileSync(join(dir, 'app', '.env'), 'X=1')
-  const grep = checkToolCall({ toolName: 'Grep', toolInput: { pattern: 'x', path: dir }, lastUserText: '', secretPaths: [], home, cwd: dir, currentBranch: 'x' })
+  const grep = checkToolCall({ toolName: 'Grep', toolInput: { pattern: 'x', path: dir }, secretPaths: [], home, cwd: dir, currentBranch: 'x' })
   assert.match(grep, /holds a secret/)
   rmSync(dir, { recursive: true })
 })
 
-test('reads an AI credit only at the start of a line, and a branch delete with grouped flags', () => {
+test('reads an AI credit only at the start of a line', () => {
   assert.equal(bash('git commit -m "docs: note the claude.ai/code link rule"'), null)
   assert.match(bash('git commit -m "fix: x\n\nhttps://claude.ai/code/session_1"'), /AI credit/)
-  assert.match(bash('git branch -df old'), /forced branch delete/)
 })

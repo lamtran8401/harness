@@ -89,8 +89,7 @@ export const scoreMarkdown = (markdown: string) => {
   return { sentences: sentences.length, passed: sentences.filter((sentence) => sentence.findings.length === 0).length }
 }
 
-const percentPassed = ({ sentences, passed }: { sentences: number; passed: number }) =>
-  sentences === 0 ? 100 : Math.floor((passed * 100) / sentences)
+const percentPassed = ({ sentences, passed }: { sentences: number; passed: number }) => Math.floor((passed * 100) / sentences)
 
 const parseArgs = (args: string[]) => {
   const minIndex = args.indexOf('--min')
@@ -102,6 +101,10 @@ const reportFile = (file: string, passMark: number) => {
   const markdown = readFileSync(file, 'utf8')
   checkMarkdown(markdown).forEach(({ line, message }) => console.log(`${file}:${line}: ${message}`))
   const score = scoreMarkdown(markdown)
+  if (score.sentences === 0) {
+    console.log(`${file}: no sentence found, so nothing was checked.`)
+    return false
+  }
   const percent = percentPassed(score)
   console.log(`${file}: ${percent}% of ${score.sentences} sentences pass. Pass mark: ${passMark}%.`)
   return percent >= passMark

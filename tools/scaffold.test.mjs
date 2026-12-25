@@ -12,7 +12,7 @@ const newWorkspace = () => mkdtempSync(join(tmpdir(), 'scaffold-'))
 test('creates the folders and the files of a workspace, and no CLAUDE.md', () => {
   const folder = newWorkspace()
   assert.equal(scaffold(folder).status, 0)
-  for (const path of ['works/backlog', 'works/in-progress', 'works/done', 'docs/references', 'docs/adr', 'projects']) {
+  for (const path of ['tasks/backlog', 'tasks/in-progress', 'tasks/done', 'docs/references', 'docs/adr', 'projects']) {
     assert.ok(existsSync(join(folder, path, '.gitkeep')), path)
   }
   assert.equal(existsSync(join(folder, 'CLAUDE.md')), false)
@@ -43,5 +43,5 @@ test('keeps each file that the owner edited, and a second run adds nothing', () 
 test('a dry run changes nothing', () => {
   const folder = newWorkspace()
   assert.equal(scaffold(folder, '--dry-run').status, 0)
-  assert.equal(existsSync(join(folder, 'works')), false)
+  assert.equal(existsSync(join(folder, 'tasks')), false)
 })

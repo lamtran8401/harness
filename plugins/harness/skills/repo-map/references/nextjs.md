@@ -43,6 +43,7 @@ src/
   proxy.ts
 ```
 
+- The frame of a screen sits in its feature folder: `return-form.types.ts`, `return-form.screen.tsx` and `return-form.spec.tsx`. `page.tsx` reads the route and renders the screen. Synthesis.
 - Routes and layouts. Folders define URL segments. A route is public only when it has `page` or `route`. Other files in the folder are safe to colocate. Source: [project structure](https://nextjs.org/docs/app/getting-started/project-structure), Colocation.
 - Private folders and groups. `_folder` opts a folder out of routing. `(group)` shapes layouts without changing the URL. Source: same, Private folders, Route groups.
 - Next.js is unopinionated about where project files live. The docs name three strategies: files outside `app`, files in top-level folders inside `app`, and files split by feature or route. Source: same, Examples.
@@ -58,7 +59,7 @@ src/
 - Route Handlers (`route.ts`) are public endpoints for webhooks, callbacks, files and a BFF. They need their own auth checks. Source: backend for frontend, Public Endpoints.
 - Caching. In 16, `revalidateTag` needs a second argument, and `updateTag` is for read-your-writes in Server Actions. `cacheComponents` is opt-in. Do not enable it only to finish an upgrade. Source: upgrade to 16, Caching APIs and checklist.
 - Server and client boundary. `import 'server-only'` in server modules gives a build error when a Client Component imports them. Optional `client-only` does the same for browser code. Source: server and client components, Preventing environment poisoning.
-- Dependency direction (synthesis, from [bulletproof-react](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md)): `components`, `lib`, `types` -> `features` -> `app`. A feature does not import another feature. `app` composes features. The same guide enforces this with `import/no-restricted-paths` in ESLint. Its Next.js app uses `src/app`, `features`, `components`, `lib`, `hooks`, `testing`, `types`, `utils`.
+- Dependency direction (synthesis, from [bulletproof-react](https://github.com/alan2207/bulletproof-react/blob/master/docs/project-structure.md)): `app` imports `features`, and both import `components`, `lib` and `types`. A feature does not import another feature. `app` composes features. The same guide enforces this with `import/no-restricted-paths` in ESLint. Its Next.js app uses `src/app`, `features`, `components`, `lib`, `hooks`, `testing`, `types`, `utils`.
 - Testing. The docs name Vitest and Jest for units, Playwright and Cypress for end-to-end. Use end-to-end tests for `async` Server Components. Source: [testing](https://nextjs.org/docs/app/guides/testing), 2026-02-03. Synthesis: put unit tests next to the file (`x.test.ts`) and end-to-end tests in a top-level `e2e/` or `tests/` folder.
 
 ## 3. Pages Router target
@@ -97,7 +98,7 @@ src/
 
 - Shared contracts package (monorepo with a backend such as NestJS). Put request and response types, and zod or similar schemas, in `packages/contracts`. The Next.js app imports them. It never imports backend code. A Server Component or the DAL calls the backend over HTTP. Source for the HTTP-API option: data security, External HTTP APIs. The package layout is synthesis. Not checked against a source.
 - With a separate backend, Next.js code does not hold business rules. `features/<name>/server/` becomes a thin client of the backend API. Server Actions or Route Handlers only proxy and validate. Source: backend for frontend, Proxying to a backend.
-- Large app. Keep feature folders. Add the ESLint rule that blocks cross-feature imports and imports from `app` into `features`. Source: bulletproof-react project structure.
+- Large app. Keep feature folders. Add the ESLint rule that blocks an import of one feature in another, and of `app` in a feature. Source: bulletproof-react project structure.
 - tRPC or React Query as the data layer. Keep the repo's choice. Put routers or query hooks in `features/<name>/api`. Not checked against the tRPC docs.
 - Styling. Tailwind: keep `content` paths in line with `src/`, including `features/`. CSS Modules: colocate `*.module.css` with the component. CSS-in-JS: in the App Router, such libraries work only in Client Components. Source for the Tailwind path rule: src folder; the other two notes are synthesis. Not checked against the CSS-in-JS guide.
 - `output: 'export'` (static export). No API Routes, and only `GET` Route Handlers with `force-static`. Source: API routes; backend for frontend, export mode.
@@ -115,7 +116,7 @@ src/
 | Validate input (form data, params, `searchParams`, `req.body`). | Trust client input. | The client can change any value. |
 | Read data in Server Components. Use actions for mutations. | Fetch with Server Actions, or call your own Route Handler from a Server Component. | Actions run one at a time. A call to your own Route Handler adds a network hop on the server (synthesis). |
 | Keep one data approach (DAL, or HTTP API, or component-level). | Mix them in one repo. | The docs say to choose one, so reviewers know what to expect. |
-| Import from a feature's own files, directly. | Import across features, or from `app/` into `features/`. | It makes cycles and blocks feature reuse. (synthesis) |
+| Import from a feature's own files, directly. | Import one feature in another, or `app/` in a feature. | It makes cycles and blocks feature reuse. (synthesis) |
 | Use `await params` and `await cookies()` in 16. | Use synchronous access. | Removed in 16. |
 | Read env secrets only in the DAL. Use `NEXT_PUBLIC_` only for public values. | Read `process.env` in UI code. | Only `NEXT_PUBLIC_` values reach the client. |
 | Keep to the router of the repo. | Add `app/` files to a Pages Router repo, or `getServerSideProps` to an App Router repo. | A router change is a migration. |

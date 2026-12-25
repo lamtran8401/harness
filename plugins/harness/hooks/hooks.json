@@ -2,8 +2,8 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Read|Edit|Write|NotebookEdit|Grep|Bash|Monitor|Skill",
-        "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run-guard.sh\"" }]
+        "matcher": "Read|Edit|Write|NotebookEdit|Grep|Bash|Monitor",
+        "hooks": [{ "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run-guard.sh\"", "timeout": 30, "onFailure": "block" }]
       }
     ]
   }

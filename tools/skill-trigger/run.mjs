@@ -1,10 +1,9 @@
 // Sends each prompt of evals.md to a fresh `claude -p` in the workspace and records the first skill it loads.
 // Usage, from a workspace: bun ~/.claude/harness/tools/skill-trigger/run.mjs ~/.claude/harness/tools/skill-trigger/evals.md <out.json> [skill or all] [parallel]
-import { spawn } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
+import { runAll, runClaude, stop } from '../claude-session.mjs'
 
 const [evalsPath, outPath, onlySkill, parallelArg] = process.argv.slice(2)
-const WORKSPACE = process.cwd()
 const TIMEOUT_MS = 150_000
 const PARALLEL = Number(parallelArg ?? 6)
 const DENIED = ['Edit', 'Write', 'NotebookEdit', 'Bash', 'Agent', 'Workflow', 'ScheduleWakeup', 'CronCreate', 'RemoteTrigger', 'PushNotification']
@@ -23,64 +22,35 @@ const parseCases = (markdown) => {
   return cases
 }
 
-const firstSkill = (prompt) =>
-  new Promise((resolve) => {
-    const env = { ...process.env }
-    delete env.CLAUDECODE
-    const args = ['-p', prompt, '--output-format', 'stream-json', '--verbose', '--strict-mcp-config', '--mcp-config', '{"mcpServers":{}}', '--disallowedTools', ...DENIED]
-    const child = spawn('claude', args, { cwd: WORKSPACE, env, stdio: ['ignore', 'pipe', 'ignore'] })
-    const tools = []
-    let buffer = ''
-    let done = false
-    const finish = (skill, note) => {
-      if (done) return
-      done = true
-      child.kill('SIGTERM')
-      resolve({ skill, tools, note })
-    }
-    const timer = setTimeout(() => finish(null, 'timeout'), TIMEOUT_MS)
-    child.stdout.on('data', (chunk) => {
-      buffer += chunk
-      let index
-      while ((index = buffer.indexOf('\n')) >= 0) {
-        const line = buffer.slice(0, index)
-        buffer = buffer.slice(index + 1)
-        let event
-        try {
-          event = JSON.parse(line)
-        } catch {
-          continue
-        }
-        if (event.type === 'result') return clearTimeout(timer), finish(null, 'no skill')
-        if (event.type !== 'assistant') continue
-        for (const block of event.message?.content ?? []) {
-          if (block.type !== 'tool_use') continue
-          tools.push(block.name)
-          if (block.name === 'Skill') return clearTimeout(timer), finish(block.input?.skill ?? block.input?.command ?? '?', 'skill')
-        }
-      }
-    })
-    child.on('close', () => (clearTimeout(timer), finish(null, 'closed')))
-  })
+// the skill that the session loaded first, or null
+const runPrompt = async (prompt) => {
+  const tools = []
+  const onTool = ({ name, input }) => {
+    tools.push(name)
+    return name === 'Skill' ? (input?.skill ?? input?.command ?? '?') : undefined
+  }
+  const { stopped, timeout, error } = await runClaude({ prompt, args: ['--disallowedTools', ...DENIED], cwd: process.cwd(), timeoutMs: TIMEOUT_MS, onTool })
+  return { skill: stopped ?? null, tools, error, note: timeout ? 'timeout' : stopped ? 'skill' : 'no skill' }
+}
 
-const judge = (testCase, skill) => {
+// a session that timed out shows nothing about the skill, so it never passes
+const judge = (testCase, { skill, note }) => {
+  if (note === 'timeout') return false
   const loaded = skill?.replace(/^\//, '').replace(/^[\w-]+:/, '') ?? 'none'
-  if (testCase.kind === 'must-load') return loaded === testCase.skill
-  return loaded !== testCase.skill
+  return testCase.kind === 'must-load' ? loaded === testCase.skill : loaded !== testCase.skill
 }
 
 const cases = parseCases(readFileSync(evalsPath, 'utf8')).filter((c) => !onlySkill || onlySkill === 'all' || c.skill === onlySkill)
+if (cases.length === 0) stop(`No prompt found in ${evalsPath}${onlySkill ? ` for ${onlySkill}` : ''}.`)
+if (!(PARALLEL >= 1)) stop(`The number of parallel sessions must be 1 or more, not ${parallelArg}.`)
 const results = []
-let next = 0
-const worker = async () => {
-  while (next < cases.length) {
-    const testCase = cases[next++]
-    const { skill, tools, note } = await firstSkill(testCase.prompt)
-    const row = { ...testCase, loaded: skill ?? 'none', pass: judge(testCase, skill), tools: tools.join(' > '), note }
-    results.push(row)
-    console.log(`${row.pass ? 'PASS' : 'FAIL'} ${row.skill} ${row.kind} "${row.prompt}" -> ${row.loaded} (${note}; ${row.tools})`)
-    writeFileSync(outPath, JSON.stringify(results, null, 2))
-  }
-}
-await Promise.all(Array.from({ length: PARALLEL }, worker))
+await runAll(cases, PARALLEL, async (testCase) => {
+  const outcome = await runPrompt(testCase.prompt)
+  if (outcome.error) stop(`Stopped after ${results.length} of ${cases.length} prompts, because claude cannot answer: ${outcome.error}`)
+  const row = { ...testCase, loaded: outcome.skill ?? 'none', pass: judge(testCase, outcome), tools: outcome.tools.join(' > '), note: outcome.note }
+  results.push(row)
+  console.log(`${row.pass ? 'PASS' : 'FAIL'} ${row.skill} ${row.kind} "${row.prompt}" -> ${row.loaded} (${row.note}; ${row.tools})`)
+  writeFileSync(outPath, JSON.stringify(results, null, 2))
+})
 console.log(`done: ${results.filter((r) => r.pass).length}/${results.length} pass`)
+process.exitCode = results.every((r) => r.pass) ? 0 : 1
