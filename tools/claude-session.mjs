@@ -18,6 +18,10 @@ export const runClaude = ({ prompt, args = [], cwd, timeoutMs, onTool = () => un
       clearTimeout(timer)
       running.delete(child)
       child.kill('SIGTERM')
+      // bun 1.2.21 can miss the exit of a child, and then the tool never ends
+      child.stdout.destroy()
+      child.stderr.destroy()
+      child.unref()
       resolve(outcome)
     }
     const timer = setTimeout(() => finish({ timeout: true }), timeoutMs)
