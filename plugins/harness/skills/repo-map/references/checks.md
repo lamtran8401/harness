@@ -40,13 +40,14 @@ Each check here stops an error that a reader misses. An agent can forget an inst
 
 ## The checks that hold a rule
 
-Each one replaces a line of a rule file. The files are in `assets/checks/` of this skill: `harness-patterns.mjs` holds patterns for `no-restricted-syntax` of ESLint, and `harness-rules.mjs` holds three rules of our own. Two of them read the types.
+Each one replaces a line of a rule file. The files are in `assets/checks/` of this skill: `harness-patterns.mjs` holds patterns for `no-restricted-syntax` of ESLint, and `harness-rules.mjs` holds four rules of our own. Three of them read the types.
 
 | Check | Rule that it holds |
 |---|---|
 | `switch-exhaustiveness-check`, on a union of the results | Handle each reason of a rejection |
 | pattern `noCatchThatOnlyLogs` | Never catch an error only to log it |
 | a type for the id of the caller, as below | Check that this caller can use the id |
+| rule `no-write-from-outside`, not for tests | Only the model changes its own fields |
 | rule `no-spread-of-request` | Never spread a request body |
 | rule `no-entity-in-answer` | Never return a raw entity |
 | `all-properties-are-whitelisted` of `@darraghor/eslint-plugin-nestjs-typed`, for `class-validator` | Validate each field of a request |
@@ -106,4 +107,4 @@ One check is one change, and the same change deletes its line from `.claude/rule
 
 The names come from the rule pages of eslint.org, typescript-eslint.io, react.dev and the two test plugins, and from the tsconfig reference of typescriptlang.org. On 2026-12-23, each check failed on a bad line in a sample repo: ESLint 10.17, typescript-eslint 8.77, TypeScript 6.0 and eslint-plugin-react-hooks 7.1. With oxlint 1.99 and TypeScript 7.1, they failed too, but the Jest names were not tried there. `set-state-in-effect` is not in eslint-plugin-react-hooks 6.0 or older, and the `regex` pattern is not in ESLint 9.5 or older.
 
-The patterns and the three rules ran on 2026-12-24 with ESLint 9 and typescript-eslint 8 on a sample of five NestJS files. Each of the 18 bad lines failed, and the same files without the errors passed. They did not run on a real repo or with oxlint.
+The patterns and the first three rules ran on 2026-12-24 with ESLint 9 and typescript-eslint 8 on a sample of five NestJS files. Each of the 18 bad lines failed, and the same files without the errors passed. `no-write-from-outside` ran on 2026-12-25 on plain TypeScript: it failed on 6 of 6 bad lines and on none of the good file. No rule ran on a real repo or with oxlint.

@@ -1,5 +1,6 @@
-// They need `@typescript-eslint/utils`, and the first two need `parserOptions.projectService: true`, because they read the types.
+// They need `@typescript-eslint/utils`, and all but `short-comment` need `parserOptions.projectService: true`, because they read the types.
 import { ESLintUtils } from '@typescript-eslint/utils'
+import ts from 'typescript'
 
 const HTTP_DECORATOR = /^(Get|Post|Put|Patch|Delete)$/
 const { getParserServices } = ESLintUtils
@@ -12,6 +13,30 @@ const partsOf = (type) => [type, ...[...(type.types ?? []), ...(type.aliasTypeAr
 const isDto = (type) => partsOf(type).some((part) => /Dto$/.test(part.symbol?.name ?? ''))
 const hasEntityDecorator = (declaration) => (declaration.modifiers ?? []).some((modifier) => modifier.expression?.expression?.escapedText === 'Entity')
 const isEntity = (type) => partsOf(type).some((part) => part.symbol?.declarations?.some(hasEntityDecorator))
+
+// a model is a class of the repo with a method of its own; a DTO, and a class with fields only, is plain data
+const modelClassOf = (type) => [type, ...(type.types ?? [])].flatMap((part) => part.symbol?.declarations ?? []).find((declaration) =>
+  declaration.members?.some((member) => ts.isMethodDeclaration(member)) && ts.isClassLike(declaration) && !declaration.getSourceFile().fileName.includes('/node_modules/'))
+
+const noWriteFromOutside = {
+  meta: { type: 'problem', schema: [], messages: {
+    write: 'Only a method of {{model}} changes its fields, because the rule about them is there. Call or add that method.',
+    copy: 'A copy of {{model}} with a spread loses its methods and goes around its rules. Call a method that changes it.',
+  } },
+  create: (context) => {
+    const services = getParserServices(context)
+    const report = (node, owner, messageId) => {
+      const model = modelClassOf(typeOf(context, owner))
+      const isInside = model && ts.findAncestor(services.esTreeNodeToTSNodeMap.get(node), (parent) => parent === model)
+      if (model && !isInside) context.report({ node, messageId, data: { model: model.name?.text ?? 'the model' } })
+    }
+    return {
+      'AssignmentExpression > MemberExpression.left': (node) => report(node, node.object, 'write'),
+      'UpdateExpression > MemberExpression.argument': (node) => report(node, node.object, 'write'),
+      'ObjectExpression > SpreadElement': (node) => report(node, node.argument, 'copy'),
+    }
+  },
+}
 
 const noSpreadOfRequest = {
   meta: { type: 'problem', schema: [], messages: { spread: 'Copy the fields that a user can edit one by one, because a spread also copies a field that the user must not set.' } },
@@ -60,4 +85,4 @@ const shortComment = {
   }),
 }
 
-export default { rules: { 'no-spread-of-request': noSpreadOfRequest, 'no-entity-in-answer': noEntityInAnswer, 'short-comment': shortComment } }
+export default { rules: { 'no-write-from-outside': noWriteFromOutside, 'no-spread-of-request': noSpreadOfRequest, 'no-entity-in-answer': noEntityInAnswer, 'short-comment': shortComment } }

@@ -11,6 +11,7 @@ Hold each line yourself. When its check is on, delete the line.
 - Never catch an error only to log it. (check: `noCatchThatOnlyLogs`)
 - Handle each reason of a rejection and each state of a union at the place that reads it. (check: `switch-exhaustiveness-check`)
 - For each id from the client, check in the flow that this caller can use it. A role check alone is not enough. (check: the type of the caller id)
+- Never set the fields of a model from outside its class, and never copy a model with a spread. (check: `no-write-from-outside`)
 - Copy the fields that a user can edit one by one. Never spread a request body into an entity. (check: `no-spread-of-request`)
 - Return only the fields that the caller can see. Never return a raw entity. (check: `no-entity-in-answer`)
 
