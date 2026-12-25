@@ -16,6 +16,7 @@ The task message names the `spec.md` and the commit of the accepted frame, one f
    - a main function from which you cannot see, in the words of the business, what happens
    - a mechanism whose need you cannot see
    - a technical word for a business thing
+   - a rule about one entity that sits outside its class, or code outside the class that sets its fields, when the repo or the frame has such a model
    The owner accepted the frame, so leave its types, its flow and its names.
 3. **Fit.** Compare the change with `ARCHITECTURE.md`, with the decisions in `docs/adr/` that touch it, and with the modules next to it:
    - each file, function and import is in the place that the map allows

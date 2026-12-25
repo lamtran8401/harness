@@ -13,7 +13,7 @@ A workspace keeps only its own facts: its `CLAUDE.md`, its own rules and the ski
 | A user story is unclear, and each reader sees something else | The skill `spec` rewrites it into a need, constraints, acceptance criteria with their source, and at most three questions | Rounds |
 | The agent misreads the goal, and it shows only at the end | The skill `draft-frame`: the types, the main flow, the contract between repos and a screen that runs, in real code | Rounds |
 | An error that the eye misses | Types, lint and tests in the product repo, which `repo-map` proposes | Lines |
-| Code that is right and hard to read | The rule `code.md`: the main function is the list of what happens, in the words of the business | Difficulty |
+| Code that is right and hard to read | The rule `code.md`: the main function is the list of what happens, in the words of the business, and an entity holds the rules about its own data | Difficulty |
 | The agent marks its own work | The agent `verifier`, which sees only the spec and the code | Rounds |
 | A long diff, and no sign of where to look | The review in the chat: what to read, what to skip, and what holds the skipped part | Lines |
 | A new session knows nothing | `spec.md` in the task folder, and the code | Rounds |

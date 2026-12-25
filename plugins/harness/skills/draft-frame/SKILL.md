@@ -11,12 +11,13 @@ Without a `spec.md` for the task, use the skill `harness:spec` first. For a bug,
 
 1. Read `spec.md`, `ARCHITECTURE.md`, the glossary when there is one, and the example that they name. Use the Explore agent for a wide search, but read each file that you will change yourself.
 2. Write the frame in the real files, with final names. Take each word from the glossary, else from the API or the type that you call. One thing keeps one word: when the API says `fetchInvoice`, write no `loadBill` next to it:
-   - `*.types.ts`: the types, with each state as a union. Each type is a thing of the business. Write no type that only carries data from one of your functions to the next, such as a list of changes: compare and write in the flow.
+   - The model: a class for each entity with a rule, with its fields and the final signature of each method, as the rule `code.md` says. Put it where the repo keeps its entities, else in `<entity>.ts`. When the flows set the fields of the entities today, keep that, and ask the owner in the message whether the rules move into the model.
+   - `*.types.ts`: the other types. Each state is a union, here and in the model. Each type is a thing of the business. Write no type that only carries data from one of your functions to the next, such as a list of changes: compare and write in the flow.
    - `*.flow.ts`: the main function, in 40 lines or fewer. On the frontend, write `*.screen.tsx`, as "A screen" below says. Each state has one home and no copy: the component that changes it, or its parent when the parent shows or sends the same value. A parent that needs only a fact, such as "the address is complete", gets only that fact.
    - The entry point, when the change adds or changes one: the route or the message in the real controller or handler. Show its request and response types, and the answer for each rejection. It only checks the input and calls the flow, so write it whole.
    - The contract between two repos: the same types in the real files of both sides, when both are in the workspace. Then the build can start in any repo.
    - `*.spec.ts`: one `it.todo` for each scenario, in business words. Each acceptance criterion has at least one, because work with no scenario leaves no mark in the code, and a later session misses it. This includes the last step, such as the place where the page shows the new form. For a screen, name what the user sees at each moment, and the pause before it changes: while they type, while it loads, when it is empty and when it fails. A message shows when the thing that it names happens, never before.
-3. Give each function that the flow calls its final signature and one line that uses its own parameters, because an unused parameter fails the lint:
+3. Give each function that the flow calls, and each method of the model, its final signature and one line that uses its own parameters, because an unused parameter fails the lint:
 
    ```ts
    throw new Error('not written yet', { cause: { order, lines } })
@@ -27,7 +28,7 @@ Without a `spec.md` for the task, use the skill `harness:spec` first. For a bug,
 5. Stop. Write this in the chat, in ten lines or fewer:
    - `spec.md`, then the files of the frame, in reading order
    - your objection to the request, and the answer that you drafted
-   - what the frame does not decide yet, and each term that you had to choose
+   - what the frame does not decide yet, the style of the model when you had to ask for it, and each term that you had to choose
    - the choice that you doubt most
 6. The owner edits the files, then commits them or accepts them in the chat. When they correct the reading of a criterion, change `spec.md` first, then the frame. Each choice that they settle goes to the part Decisions. Their yes also settles the terms that you listed: write each business term in `docs/glossary.md` in the same commit, as the skill `harness:domain-modeling` says.
 7. Read the edits of the owner, and use the same words and the same size of steps in the code below. Then build, as the rule `workflow.md` says.

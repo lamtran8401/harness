@@ -64,7 +64,7 @@ test/
   orders.e2e-spec.ts       end-to-end tests
 ```
 
-The frame of a change sits in the folder of its module, next to the code that it frames: `return-order.types.ts`, `return-order.flow.ts` and `return-order.spec.ts`. The flow class is a provider. It holds the steps, and the service of an older module can call it. New business rules are pure functions in files of their own, such as `refund.ts`, that import no Nest and no ORM (synthesis).
+The frame of a change sits in the folder of its module, next to the code that it frames: `return-order.types.ts`, `return-order.flow.ts` and `return-order.spec.ts`. The flow class is a provider. It holds the steps, and the service of an older module can call it. A rule about one entity is a method of that entity. A rule about several entities is a pure function in a file of its own, such as `refund.ts`. Neither calls Nest or a repository (synthesis).
 
 Cross-cutting code:
 
@@ -97,6 +97,7 @@ Testing layout:
 ### TypeORM
 
 - Entities sit in the feature module, in `entities/*.entity.ts`. Register them with `TypeOrmModule.forFeature([Order])` in that module, and set `autoLoadEntities: true` in `forRoot`. An entity that is only a relation target must also be in a `forFeature` list (docs.nestjs.com/data/typeorm).
+- The entity class is the model, so its methods hold the rules about its own data. TypeORM makes the object by itself when it loads a row, so a constructor takes no required argument. Make a new one with a static method, such as `Order.place(customer, lines)` (synthesis).
 - A service can inject `Repository<Order>` with `@InjectRepository`. This is the repository pattern of TypeORM. A second wrapper class is needed only for a complex query (synthesis).
 - Do not use `synchronize: true` in production. Use migrations. Migration classes are outside Nest dependency injection (same page).
 - To share a repository with another module, re-export `TypeOrmModule` (same page). Synthesis: prefer to export the service instead.
@@ -105,6 +106,7 @@ Testing layout:
 
 - One `schema.prisma` in `prisma/`. One `PrismaModule` exports one `PrismaService` that extends `PrismaClient` (docs.nestjs.com/recipes/prisma, Prisma ORM 7 chapter). Pin `prisma` and `@prisma/client` to the same major.
 - Prisma has one schema file for the whole database, so models are not in feature folders. Feature services inject `PrismaService` and use only their own models (synthesis).
+- A row of Prisma is plain data. When an entity has a rule, the place that loads the row makes the model from it, and the place that saves gives the fields back (synthesis).
 - Prisma Client is already a data-access layer. Add a repository class only when a query is reused or complex (synthesis).
 - The generated client path comes from the `output` field. Run `prisma generate` after a schema change.
 
@@ -147,7 +149,7 @@ Testing layout:
 - Cockburn (2005-09-04): the aim is to let an application be driven by users, programs, tests or scripts, and to keep logic apart from interfaces and databases (alistair.cockburn.us/hexagonal-architecture/).
 - Synthesis, when it pays off: at an external seam that is replaced, faked or likely to change. Examples: a payment provider, an email service, a message broker, a remote API. Define an abstract class or an injection token in the module, and bind one adapter class.
 - Synthesis, when it does not pay off: do not wrap the ORM of a CRUD module in a port. The ORM is already a seam, and `overrideProvider` can fake it in tests.
-- Do not start a full domain layer (aggregates, value objects) unless the repo has one, or the domain rules are complex.
+- An entity with methods needs no domain layer. Do not start aggregates, value objects and domain events unless the repo has them, or the domain rules are complex.
 
 ## 4. Rules that an agent tends to break
 
@@ -156,7 +158,7 @@ Testing layout:
 | Add a feature as a new module under `src/<feature>/`. | Add its files to `app.module.ts` or to another module. | One owner for each capability. |
 | Export a service for other modules. | Import a repository or entity of another module. | Keeps the public surface small. |
 | Keep module imports acyclic. | Use `forwardRef` to hide a cycle. | The docs call cycles a bad practice and say the instantiation order is indeterminate. |
-| Put business logic in services. | Put it in controllers or in `common/`. | Controllers stay thin and testable. |
+| Put a rule about one entity in its class, and the steps of a flow in the flow or the service. | Put business logic in controllers or in `common/`, or set the fields of an entity from a service. | One place holds the rule, and each caller gets it. |
 | Use DTO classes and the global `ValidationPipe`. | Trust `req.body` as an unchecked object. | Unknown fields are stripped or rejected. |
 | Read config through `ConfigService` or a `registerAs` namespace. | Read `process.env` in a service. | One validated, typed source. |
 | Use migrations in production. | Use `synchronize: true`. | The docs warn of data loss. |

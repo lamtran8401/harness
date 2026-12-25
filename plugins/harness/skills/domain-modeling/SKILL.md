@@ -21,6 +21,7 @@ Create `docs/glossary.md` in the repo with the first term that the owner settles
 - When the owner uses a term in another sense than the glossary, say so at once, with both senses, and ask which one holds.
 - Ask about a term only when the work depends on it. Else propose the term in the spec or the frame, and go on.
 - When one word can name two concepts, such as "account" for a customer and for a login, propose one term for each.
+- When two actors see one moment in another way, such as an expired basket for the system and an abandoned one for the shop, keep both terms, each with its actor.
 - Test a relation between concepts with a concrete case at its edge: "can an order be cancelled after one item has shipped?"
 - When the owner states how a thing works, check the code. Name each place where the code says otherwise.
 - Write a settled term into the glossary at once, not at the end. Then use it in the types of the frame.

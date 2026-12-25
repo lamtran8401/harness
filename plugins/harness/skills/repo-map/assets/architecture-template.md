@@ -31,7 +31,7 @@ New code follows the shape and the names of these.
 
 ## Rules
 
-- <A rule that an agent tends to break, with its reason: "Do not import the repository of another module, because its service holds the rules.">
+- <A rule that an agent tends to break, with its reason: "Do not import the repository of another module, because only its service saves its entities.">
 
 ## Gaps to target
 
