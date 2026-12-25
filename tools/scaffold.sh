@@ -90,7 +90,9 @@ if [ -f "$ROOT/.gitignore" ]; then
     note "~" ".gitignore (added the projects/ lines)"; created=$((created + 1))
   fi
 else
-  printf '%s\n' "$GITIGNORE_BLOCK" | make_file .gitignore
+  make_file .gitignore <<EOF
+$GITIGNORE_BLOCK
+EOF
 fi
 
 echo "Done: $created added, $kept kept."

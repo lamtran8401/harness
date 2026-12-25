@@ -87,6 +87,7 @@ const mark = async (output, corrections) => {
 }
 
 if (!casesDir || !STEPS[step]) stop('Usage: bun tools/replay/run.mjs <folder of cases> <verifier or draft-frame> [runs of each case]')
+if (!(RUNS >= 1)) stop(`The number of runs must be 1 or more, not ${runsArg}.`)
 const cases = readdirSync(casesDir, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => readCase(name))
 if (cases.length === 0) stop(`No case found in ${casesDir}.`)
 const jobs = cases.flatMap((testCase) => Array.from({ length: RUNS }, (_, index) => ({ testCase, run: index + 1 })))

@@ -84,7 +84,7 @@ plugin_version() { sed -n 's/.*"version": *"\([^"]*\)".*/\1/p' "$HARNESS/plugins
 # the list marks each entry with ❯, or with > in a terminal that has no such sign
 has_marketplace() { claude plugin marketplace list 2>/dev/null | grep -qE "(❯|>) $1\$"; }
 
-marketplace_is_here() { claude plugin marketplace list 2>/dev/null | grep -EA1 "(❯|>) $1\$" | grep -q "$HARNESS"; }
+marketplace_is_here() { claude plugin marketplace list 2>/dev/null | grep -EA1 "(❯|>) $1\$" | grep -qF "($HARNESS)"; }
 
 has_plugin() { claude plugin list 2>/dev/null | grep -qE "(❯|>) $1\$"; }
 
@@ -300,11 +300,13 @@ do_clean() {
     if link_points_to "$path" "$target"; then run rm "$path" && ok "removed link $path" && log "removed link $path"
     elif [ -e "$path" ] || [ -L "$path" ]; then warn "kept $path: it does not point to this folder"; fi
   done
+  revert_failed=0
   if [ "$FULL" = 1 ]; then
-    if [ -z "$BUN" ]; then warn "bun not found; settings not reverted"
+    if [ -z "$BUN" ]; then warn "bun not found; settings not reverted"; revert_failed=1
     elif [ "$DRY" = 1 ]; then "$BUN" "$HARNESS/config/settings/merge-settings.mjs" --revert --dry-run
-    else "$BUN" "$HARNESS/config/settings/merge-settings.mjs" --revert && log "reverted settings"; fi
+    else "$BUN" "$HARNESS/config/settings/merge-settings.mjs" --revert && log "reverted settings" || revert_failed=1; fi
     restore_old_rules
+    if [ "$revert_failed" = 1 ]; then bad "settings not reverted; the state stays, so repair the settings file and run clean --full again"; return 1; fi
     if [ "$DRY" != 1 ] && [ -d "$STATE_DIR" ]; then
       rm -f "$STATE" "$STATE_DIR/settings-added.json"
       ok "removed the state (the log stays at $LOG)"

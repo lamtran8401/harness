@@ -169,8 +169,13 @@ const status = ({ home }) => {
 
 const valuesOf = (args, flag) => args.flatMap((arg, index) => (arg === flag && args[index + 1] ? [args[index + 1]] : []))
 
+const FLAGS = ['--dry-run', '--revert', '--status', '--file', '--with', '--revert-since']
+
 const main = () => {
   const args = process.argv.slice(2)
+  const unknown = args.find((arg) => arg.startsWith('-') && !FLAGS.includes(arg))
+  if (unknown) throw new Error(`unknown option ${unknown}; the options are ${FLAGS.join(', ')}`)
+  if (args.includes('--file') && (args.includes('--revert') || args.includes('--status'))) throw new Error('--revert and --status work on the user file only, so leave out --file')
   const options = { home: homedir(), dryRun: args.includes('--dry-run'), file: valuesOf(args, '--file')[0], extras: valuesOf(args, '--with') }
   if (args.includes('--revert-since')) return revertSince({ ...options, backupFile: resolve(valuesOf(args, '--revert-since')[0] ?? '') })
   if (args.includes('--revert')) return revert(options)

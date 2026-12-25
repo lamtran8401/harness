@@ -42,6 +42,7 @@ const judge = (testCase, { skill, note }) => {
 
 const cases = parseCases(readFileSync(evalsPath, 'utf8')).filter((c) => !onlySkill || onlySkill === 'all' || c.skill === onlySkill)
 if (cases.length === 0) stop(`No prompt found in ${evalsPath}${onlySkill ? ` for ${onlySkill}` : ''}.`)
+if (!(PARALLEL >= 1)) stop(`The number of parallel sessions must be 1 or more, not ${parallelArg}.`)
 const results = []
 await runAll(cases, PARALLEL, async (testCase) => {
   const outcome = await runPrompt(testCase.prompt)
