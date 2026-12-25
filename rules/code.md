@@ -15,7 +15,7 @@ These lines need a reader who understands the code. A type or a lint rule of the
 - Put a new function next to its caller. Add a file only for a new business concept.
 - A developer who knows the domain a little must understand each name at first sight, with nothing to translate:
   - The nouns are the entities and the actors of the business, one term for one concept, from `docs/glossary.md`. Take the word of the actor that the code acts for: the system sees an expired basket, and the shop an abandoned one.
-  - The verbs are the plain ones that developers use each day, such as find, create, update, cancel, block and send. The verb says all that the function does.
+  - The verbs are the plain ones that developers use each day, such as find, create, update, cancel, block and send. The verb says all that the function does. A method of a model says what changes in the model, not what happened outside: `customer.addFailedPayment(id)`, not `customer.failPayment(id)`.
   - The main function has the name of what the actor does: `cancelOrder`. When no actor asks, because time passed or a message came, it is `handle` with what happened to the entity: `handleFailedPayment`. A step never starts with `handle`.
   - The new and the old version of one thing are `requestedItem` and `existingItem`, never `stored`. Two things of one kind have the name of their role: `sourceAccount` and `targetAccount`.
 - Return a business rejection as a value. Throw when something is broken.

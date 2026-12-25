@@ -97,7 +97,7 @@ Testing layout:
 ### TypeORM
 
 - Entities sit in the feature module, in `entities/*.entity.ts`. Register them with `TypeOrmModule.forFeature([Order])` in that module, and set `autoLoadEntities: true` in `forRoot`. An entity that is only a relation target must also be in a `forFeature` list (docs.nestjs.com/data/typeorm).
-- The entity class is the model, so its methods hold the rules about its own data. TypeORM makes the object by itself when it loads a row, so a constructor takes no required argument. Make a new one with a static method, such as `Order.place(customer, lines)` (synthesis).
+- The entity class is the model, so its methods hold the rules about its own data. TypeORM makes the object by itself when it loads a row, so a constructor takes no required argument. Make a new one with a static method, such as `Order.create(customer, lines)` (synthesis).
 - A service can inject `Repository<Order>` with `@InjectRepository`. This is the repository pattern of TypeORM. A second wrapper class is needed only for a complex query (synthesis).
 - Do not use `synchronize: true` in production. Use migrations. Migration classes are outside Nest dependency injection (same page).
 - To share a repository with another module, re-export `TypeOrmModule` (same page). Synthesis: prefer to export the service instead.
