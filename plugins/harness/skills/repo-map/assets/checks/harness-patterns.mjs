@@ -1,6 +1,8 @@
 // Patterns for the ESLint rule `no-restricted-syntax`. Take the names that the owner picked.
 const LOG_CALL = 'CallExpression:matches([callee.object.name=/^(console|logger)$/],[callee.object.property.name="logger"])'
 
+const SECRET_NAME = '/(token|password|secret|body|dto)$/i'
+
 export const patterns = {
   dtoIsClass: {
     selector: ':matches(TSInterfaceDeclaration, TSTypeAliasDeclaration)[id.name=/Dto$/]',
@@ -23,12 +25,12 @@ export const patterns = {
     message: 'Remove this catch or throw again, because the caller sees a success now.',
   },
   noSecretInLog: {
-    selector: `${LOG_CALL} > :matches(Identifier, MemberExpression > Identifier.property)[name=/(token|password|secret|body|dto)$/i]`,
+    selector: `:matches(${LOG_CALL} > Identifier[name=${SECRET_NAME}], ${LOG_CALL} > MemberExpression[property.name=${SECRET_NAME}])`,
     message: 'Log an id in place of a token, a password or a request body.',
   },
 }
 
-// one entry for each word that the glossary rejects
+// one entry for each word that the glossary rejects; it matches a part of a name too, so `client` also finds `httpClient`
 export const useTerm = (term, rejected) => ({
   selector: `Identifier[name=/${rejected.join('|')}/i]`,
   message: `The glossary says ${term}.`,

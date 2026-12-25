@@ -30,10 +30,10 @@ Each check here stops an error that a reader misses. An agent can forget an inst
 
 - The preset `recommendedTypeChecked` of typescript-eslint turns on its rules in this table, except `switch-exhaustiveness-check`.
 - A typed rule needs `parserOptions.projectService: true`. typescript-eslint 8.77 supports TypeScript below 6.1. On TypeScript 7, `oxlint --type-aware` has the same rules.
-- The direction of imports comes from the Parts table. Write the pattern for the form of the repo, such as `../orders/...` or `@/orders/...`. This one lets a module import only the `index.ts` of another:
+- The direction of imports comes from the Parts table. Write the pattern for the form of the repo, such as `../orders/...` or `@/orders/...`. This one lets a file directly in the folder of a module import only the `index.ts` of another. A deeper folder needs one more `../`:
 
 ```js
-'no-restricted-imports': ['error', { patterns: [{ regex: '^\\.\\./[^/]+/.+', message: 'Import another module through its index.ts' }] }]
+'no-restricted-imports': ['error', { patterns: [{ regex: '^\\.\\./[^./][^/]*/(?!index(\\.[jt]s)?$)', message: 'Import another module through its index.ts' }] }]
 ```
 
 - For supertest in Jest, give `expect-expect` the option `assertFunctionNames: ['expect', 'request.**.expect']`.
@@ -45,21 +45,21 @@ Each one replaces a line of a rule file. The files are in `assets/checks/` of th
 | Check | Rule that it holds |
 |---|---|
 | `switch-exhaustiveness-check`, on a union of the results | Handle each reason of a rejection |
-| pattern `noCatchThatOnlyLogs` | Never catch an error only to log it |
 | a type for the id of the caller, as below | Check that this caller can use the id |
-| rule `no-write-from-outside`, not for tests | Only the model changes its own fields |
 | rule `no-spread-of-request` | Never spread a request body |
-| rule `no-entity-in-answer` | Never return a raw entity |
 | `all-properties-are-whitelisted` of `@darraghor/eslint-plugin-nestjs-typed`, for `class-validator` | Validate each field of a request |
 | patterns `dtoIsClass`, `noTypeImportOfDto`, `requestIsDto` | The DTO rules of NestJS |
 
-These hold a part of a rule, so the line stays in the rule file:
+These hold a part of a rule, so the line stays, also in `unchecked.md`:
 
 | Check | What it sees | What it misses |
 |---|---|---|
+| rule `no-write-from-outside`, not for tests | A write to a field of a model class, `Object.assign`, `delete` and a spread | A write to a list or an object inside the model, such as `order.lines.push()` |
+| pattern `noCatchThatOnlyLogs` | A `catch` with one line, a log | A log and then a `return` |
+| rule `no-entity-in-answer` | An entity in the answer, or in a field of it | An entity two levels deep, or a spread of one |
 | pattern `useTerm`, one for each word that the glossary rejects | `client`, when the glossary says customer | A new concept with no term |
 | rule `short-comment` | A comment of three lines or more | A comment that says nothing |
-| pattern `noSecretInLog` | A variable called `token` or `body` | Personal data under another name |
+| pattern `noSecretInLog` | A variable or a field called `token` or `body` | Personal data under another name |
 | pattern `deniesOnFailure`, for `*.guard.ts` | A `catch` that returns `true` | A default in another file |
 | pattern `sqlParameters` | A value put into the text of `query()` or `where()` | A query that another function builds |
 
@@ -77,13 +77,17 @@ findOrderOf(customer: CustomerId, orderId: string): Promise<Order | null>
 **The config.** Copy the two files into the repo, and turn on only the names that the owner picked:
 
 ```js
+import tseslint from 'typescript-eslint'
 import harness from './eslint/harness-rules.mjs'
 import { deniesOnFailure, patterns, unfinished, useTerm } from './eslint/harness-patterns.mjs'
 
 const restricted = [patterns.dtoIsClass, useTerm('customer', ['client', 'buyer']), ...(process.env.CI ? unfinished : [])]
 
 export default [
-  { files: ['src/**/*.ts'], plugins: { harness }, rules: { 'no-restricted-syntax': ['error', ...restricted], 'harness/no-spread-of-request': 'error' } },
+  ...tseslint.configs.recommendedTypeChecked,
+  { languageOptions: { parserOptions: { projectService: true } } },
+  { files: ['src/**/*.ts'], plugins: { harness }, rules: { 'no-restricted-syntax': ['error', ...restricted], 'harness/no-spread-of-request': 'error', 'harness/no-write-from-outside': 'error' } },
+  { files: ['**/*.{spec,test}.ts'], rules: { 'harness/no-write-from-outside': 'off' } },
   { files: ['**/*.guard.ts'], rules: { 'no-restricted-syntax': ['error', ...restricted, deniesOnFailure] } },
 ]
 ```
@@ -97,7 +101,7 @@ ESLint keeps only the last `no-restricted-syntax` that matches a file, so give e
 
 ## Turn one on in a repo with old errors
 
-One check is one change, and the same change deletes its line from `.claude/rules/unchecked.md`. Start with the check that would have caught the last errors.
+One check is one change, and the same change deletes its line from `.claude/rules/unchecked.md`, except a line marked "part". Start with the check that would have caught the last errors.
 
 - **ESLint 9.24 or later:** set the rule to `error`, run `npx eslint <folder> --suppress-rule <rule>`, and commit `eslint-suppressions.json`. New code must pass from then on. A new error in an old file makes ESLint report each error of that rule in the file. After a fix, run `--prune-suppressions`.
 - **Older ESLint:** turn the rule on with a `files` entry for the new folders, and add a folder when it is clean.
@@ -107,4 +111,4 @@ One check is one change, and the same change deletes its line from `.claude/rule
 
 The names come from the rule pages of eslint.org, typescript-eslint.io, react.dev and the two test plugins, and from the tsconfig reference of typescriptlang.org. On 2026-12-23, each check failed on a bad line in a sample repo: ESLint 10.17, typescript-eslint 8.77, TypeScript 6.0 and eslint-plugin-react-hooks 7.1. With oxlint 1.99 and TypeScript 7.1, they failed too, but the Jest names were not tried there. `set-state-in-effect` is not in eslint-plugin-react-hooks 6.0 or older, and the `regex` pattern is not in ESLint 9.5 or older.
 
-The patterns and the first three rules ran on 2026-12-24 with ESLint 9 and typescript-eslint 8 on a sample of five NestJS files. Each of the 18 bad lines failed, and the same files without the errors passed. `no-write-from-outside` ran on 2026-12-25 on plain TypeScript: it failed on 6 of 6 bad lines and on none of the good file. No rule ran on a real repo or with oxlint.
+The patterns and the first three rules ran on 2026-12-24 with ESLint 9 and typescript-eslint 8 on a sample of five NestJS files. Each of the 18 bad lines failed, and the same files without the errors passed. `no-write-from-outside` ran on 2026-12-25 on plain TypeScript: it failed on 9 of 9 bad lines and on none of the good files. No rule ran on a real repo or with oxlint.

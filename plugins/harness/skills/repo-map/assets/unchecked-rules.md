@@ -5,15 +5,15 @@ paths:
 
 # Rules that no check of this repo holds yet
 
-Hold each line yourself. When its check is on, delete the line.
+Hold each line yourself. When its check is on, delete the line, but keep a line marked "part": its check sees only the common form.
 
 - Keep a comment to two lines or fewer. (check: `short-comment`)
-- Never catch an error only to log it. (check: `noCatchThatOnlyLogs`)
+- Never catch an error only to log it. (part: `noCatchThatOnlyLogs`)
 - Handle each reason of a rejection and each state of a union at the place that reads it. (check: `switch-exhaustiveness-check`)
 - For each id from the client, check in the flow that this caller can use it. A role check alone is not enough. (check: the type of the caller id)
-- Never set the fields of a model from outside its class, and never copy a model with a spread. (check: `no-write-from-outside`)
+- From outside a class that has methods, never change its data, and never copy it with a spread. (part: `no-write-from-outside`)
 - Copy the fields that a user can edit one by one. Never spread a request body into an entity. (check: `no-spread-of-request`)
-- Return only the fields that the caller can see. Never return a raw entity. (check: `no-entity-in-answer`)
+- Return only the fields that the caller can see. Never return a raw entity. (part: `no-entity-in-answer`)
 
 NestJS only:
 

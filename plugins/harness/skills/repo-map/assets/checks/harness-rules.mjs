@@ -14,9 +14,11 @@ const isDto = (type) => partsOf(type).some((part) => /Dto$/.test(part.symbol?.na
 const hasEntityDecorator = (declaration) => (declaration.modifiers ?? []).some((modifier) => modifier.expression?.expression?.escapedText === 'Entity')
 const isEntity = (type) => partsOf(type).some((part) => part.symbol?.declarations?.some(hasEntityDecorator))
 
-// a model is a class of the repo with a method of its own; a DTO, and a class with fields only, is plain data
-const modelClassOf = (type) => [type, ...(type.types ?? [])].flatMap((part) => part.symbol?.declarations ?? []).find((declaration) =>
-  declaration.members?.some((member) => ts.isMethodDeclaration(member)) && ts.isClassLike(declaration) && !declaration.getSourceFile().fileName.includes('/node_modules/'))
+// a model is a class of the repo with a method, its own or inherited; a DTO, and a class with fields only, is plain data
+const isInRepo = (declaration) => !declaration.getSourceFile().fileName.includes('/node_modules/')
+const hasMethod = (type) => type.getProperties().some((property) => property.declarations?.some((declaration) => ts.isMethodDeclaration(declaration) && isInRepo(declaration)))
+const isRepoClass = (declaration) => ts.isClassLike(declaration) && !/Dto$/.test(declaration.name?.text ?? '') && isInRepo(declaration)
+const modelClassOf = (type) => [type, ...(type.types ?? [])].filter(hasMethod).flatMap((part) => part.symbol?.declarations ?? []).find(isRepoClass)
 
 const noWriteFromOutside = {
   meta: { type: 'problem', schema: [], messages: {
@@ -33,6 +35,8 @@ const noWriteFromOutside = {
     return {
       'AssignmentExpression > MemberExpression.left': (node) => report(node, node.object, 'write'),
       'UpdateExpression > MemberExpression.argument': (node) => report(node, node.object, 'write'),
+      'UnaryExpression[operator="delete"] > MemberExpression.argument': (node) => report(node, node.object, 'write'),
+      'CallExpression[callee.object.name="Object"][callee.property.name="assign"] > .arguments:first-child': (node) => node.type !== 'NewExpression' && report(node, node, 'write'),
       'ObjectExpression > SpreadElement': (node) => report(node, node.argument, 'copy'),
     }
   },
@@ -77,7 +81,7 @@ const shortComment = {
       for (const comment of sourceCode.getAllComments().filter(standsAlone)) {
         const continues = comment.type === 'Line' && previous?.type === 'Line' && previous.loc.end.line === comment.loc.start.line - 1
         if (!continues) firstLine = comment.loc.start.line
-        const isLongBlock = comment.type === 'Block' && comment.loc.end.line - comment.loc.start.line > 3
+        const isLongBlock = comment.type === 'Block' && comment.value.split('\n').filter((line) => /[^\s*]/.test(line)).length > 2
         if ((comment.type === 'Line' && comment.loc.end.line - firstLine === 2) || isLongBlock) context.report({ loc: comment.loc, messageId: 'long' })
         previous = comment
       }

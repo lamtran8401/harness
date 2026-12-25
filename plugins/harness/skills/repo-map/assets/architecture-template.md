@@ -28,6 +28,7 @@ New code follows the shape and the names of these.
 
 - Flow: <the folder of one module with its `*.flow.ts`, or "none yet">
 - Screen: <the folder of one feature with its `*.screen.tsx`, or "none yet">
+- Glossary: <its path, when it sits in another repo>
 
 ## Rules
 
@@ -35,7 +36,7 @@ New code follows the shape and the names of these.
 
 ## Gaps to target
 
-The places where the code of today differs from the target. Do not copy them. Fix one when a change touches it.
+The places where the code of today differs from the target. Do not copy them. Fix one when a change touches it, but ask the owner first when the fix moves code or rules.
 
 - <The gap, its place, and the fix.>
 
